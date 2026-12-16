@@ -4,7 +4,7 @@ import { z } from "zod";
 import { mail } from "./mail";
 import { events } from "./events";
 import { Problem, type Actor } from "./store";
-export async function mcp(a: Actor, request: Request) {
+export async function mcp(a: Actor, request: Request, readOnly = false) {
   const server = new McpServer({ name: "postperch", version: "1.0.0" });
   const id = z.string().uuid(),
     body = z.string();
@@ -14,6 +14,17 @@ export async function mcp(a: Actor, request: Request) {
     inputSchema: Record<string, z.ZodType>,
     fn: (b: any) => Promise<any>,
   ) {
+    if (
+      readOnly &&
+      ![
+        "list_inboxes",
+        "list_messages",
+        "read_message",
+        "wait",
+        "download_attachment",
+      ].includes(name)
+    )
+      return;
     server.registerTool(name, { description, inputSchema }, async (b) => {
       try {
         return {

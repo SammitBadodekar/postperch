@@ -11,8 +11,8 @@
       body {
         margin: 0;
         font: 14px/1.5 system-ui;
-        color: #183d35;
-        background: #f6f7f1;
+        color: #211f19;
+        background: #ffffff;
       }
       button,
       a,
@@ -30,26 +30,26 @@
       select,
       input,
       textarea {
-        border: 1px solid #d6ded7;
+        border: 1px solid #e5e2da;
         border-radius: 9px;
         padding: 10px 14px;
         background: white;
       }
       button:hover,
       a:hover {
-        background: #eef5e9;
+        background: #fff5c2;
       }
       button:disabled {
         opacity: 0.5;
         cursor: wait;
       }
       button.primary {
-        background: #183d35;
+        background: #211f19;
         color: white;
-        border-color: #183d35;
+        border-color: #211f19;
       }
       button.primary:hover {
-        background: #2a5549;
+        background: #f3c50c;
       }
       input,
       textarea,
@@ -75,7 +75,7 @@
       }
       header {
         padding: 18px 4%;
-        border-bottom: 1px solid #dde3da;
+        border-bottom: 1px solid #ebe8df;
         background: white;
       }
       header strong {
@@ -83,7 +83,7 @@
         letter-spacing: -1px;
       }
       header strong span {
-        background: #d1ee85;
+        background: #ffda36;
         padding: 5px 9px;
         border-radius: 10px;
         margin-right: 9px;
@@ -93,7 +93,7 @@
         background: none;
       }
       nav button.on {
-        background: #e7f2d8;
+        background: #ffefac;
         font-weight: 650;
       }
       main {
@@ -118,12 +118,12 @@
       .sub,
       time {
         font-size: 13px;
-        color: #5e706a;
+        color: #605e54;
       }
       article,
       .card {
         background: white;
-        border: 1px solid #dce2db;
+        border: 1px solid #e8e6e0;
         border-radius: 16px;
         overflow: hidden;
         margin-top: 20px;
@@ -142,10 +142,10 @@
         overflow-wrap: anywhere;
       }
       .grid > div + div {
-        border-left: 1px solid #e2e6df;
+        border-left: 1px solid #ebe8df;
       }
       #folders {
-        background: #f9fbf6;
+        background: #fffdf6;
       }
       .item {
         width: 100%;
@@ -157,7 +157,7 @@
         margin-bottom: 3px;
       }
       .item.active {
-        background: #e8f2dd;
+        background: #ffefac;
       }
       .item b,
       .item small {
@@ -169,12 +169,12 @@
       .empty {
         margin: 55px auto;
         text-align: center;
-        color: #63786e;
+        color: #605e54;
         max-width: 300px;
       }
       .empty b {
         display: block;
-        color: #183d35;
+        color: #211f19;
         font-size: 18px;
         margin-bottom: 8px;
       }
@@ -187,12 +187,12 @@
         display: block;
         margin: 8px 0;
         padding: 12px;
-        border: 1px solid #e2e6df;
+        border: 1px solid #ebe8df;
         border-radius: 8px;
       }
       .row {
         padding: 15px 0;
-        border-bottom: 1px solid #e2e6df;
+        border-bottom: 1px solid #ebe8df;
       }
       .row:last-child {
         border: 0;
@@ -215,7 +215,7 @@
         padding: 26px;
       }
       dialog::backdrop {
-        background: #112b2559;
+        background: #211d145c;
       }
       label {
         display: block;
@@ -230,7 +230,7 @@
         left: 50%;
         transform: translateX(-50%);
         color: white;
-        background: #193d34;
+        background: #211f19;
         padding: 12px 22px;
         border-radius: 10px;
         z-index: 3;
@@ -243,11 +243,11 @@
       }
       hr {
         border: none;
-        border-top: 1px solid #e2e6df;
+        border-top: 1px solid #ebe8df;
         margin: 20px 0;
       }
       .tag {
-        background: #d1ee85;
+        background: #ffda36;
         border-radius: 20px;
         font-weight: 600;
         padding: 4px 10px;
@@ -265,7 +265,7 @@
         }
         .grid > div + div {
           border-left: none;
-          border-top: 1px solid #e2e6df;
+          border-top: 1px solid #ebe8df;
         }
         #folders,
         #list {
@@ -290,11 +290,175 @@
           max-height: none;
         }
       }
+      body {
+        color-scheme: light;
+        font:
+          15px/1.5 "DM Sans",
+          system-ui,
+          sans-serif;
+      }
+      header strong {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 24px;
+        font-weight: 800;
+      }
+      button {
+        border-radius: 25px;
+        font-weight: 600;
+      }
+      button.primary {
+        background: #ffda36;
+        color: #211f19;
+        border-color: transparent;
+      }
+      input,
+      select,
+      textarea {
+        background: #f6f5f0;
+        border-color: transparent;
+      }
+      dialog {
+        border-radius: 22px;
+        padding: 32px;
+      }
+      dialog h2,
+      #reader h2 {
+        font-size: 27px;
+        letter-spacing: -1px;
+      }
+      .item {
+        border-radius: 12px;
+        padding: 17px 14px;
+        overflow-wrap: anywhere;
+      }
+      .item:hover {
+        background: #fff9df;
+      }
+      .item small {
+        margin-top: 4px;
+      }
+      .empty {
+        margin: 12vh auto;
+        max-width: 360px;
+      }
+      .empty b {
+        font-size: 23px;
+        letter-spacing: -0.7px;
+      }
+      .empty:before {
+        content: "✉";
+        display: block;
+        border-radius: 50%;
+        background: #ffda36;
+        color: #211f19;
+        width: 74px;
+        font-size: 35px;
+        line-height: 74px;
+        margin: 0 auto 24px;
+      }
+      #reader {
+        padding: 30px;
+      }
+      a.file {
+        background: #f6f5f0;
+        text-decoration: none;
+        border: 0;
+        padding: 20px;
+      }
+      #reader button {
+        margin-top: 15px;
+        background: #211f19;
+        color: white;
+        padding-inline: 30px;
+      }
+      #folders button:not(.item) {
+        margin: 6px 2px;
+        font-size: 13px;
+      }
+      #actions button {
+        padding-inline: 23px;
+      }
+      @media (min-width: 1000px) {
+        header {
+          position: fixed;
+          inset: 0 auto 0 0;
+          width: 224px;
+          flex-direction: column;
+          align-items: stretch;
+          background: #fff9df;
+          padding: 26px 20px;
+          gap: 42px;
+          justify-content: flex-start;
+        }
+        nav {
+          flex-direction: column;
+          align-items: stretch;
+        }
+        nav button {
+          text-align: left;
+          border-radius: 9px;
+          padding: 13px;
+        }
+        #logout {
+          margin-top: auto;
+        }
+        main {
+          width: calc(100% - 224px);
+          margin: 0 0 0 224px;
+          padding: 0 30px 24px;
+        }
+        main > .bar {
+          min-height: 74px;
+          margin: 0;
+        }
+        .grid {
+          grid-template-columns: minmax(164px, 20%) minmax(210px, 32%) 1fr;
+          min-height: calc(100svh - 124px);
+          margin-top: 0;
+        }
+        #list,
+        #folders,
+        #reader {
+          max-height: calc(100svh - 112px);
+          overflow: auto;
+        }
+        #reader {
+          padding: 32px;
+        }
+      }
+      @media (max-width: 650px) {
+        header {
+          background: #fff9df;
+        }
+        nav {
+          flex-wrap: nowrap;
+          overflow: auto;
+        }
+        nav button {
+          white-space: nowrap;
+        }
+        #reader {
+          padding: 20px;
+        }
+        .empty {
+          margin: 24px auto;
+        }
+      }
     </style>
   </head>
   <body>
     <header>
-      <strong><span>✉</span>PostPerch</strong>
+      <strong
+        ><svg width="35" height="35" viewBox="0 0 100 100" aria-hidden="true">
+          <path
+            fill="#211f19"
+            d="M7 4H62Q78 4 87 14L49 39ZM7 17L49 55L94 24Q104 68 62 68H36V96H7Z"
+          />
+          <path fill="#211f19" d="M7 96L36 68V96Z" /></svg
+        >PostPerch</strong
+      >
       <nav id="nav"></nav>
       <button id="logout">Sign out</button>
     </header>
@@ -329,7 +493,8 @@
         actions = $("#actions"),
         dialog = $("dialog"),
         form = $("form");
-      let page = "Mail",
+      const requestedPlan = new URLSearchParams(location.search).get("plan");
+      let page = ["year", "month"].includes(requestedPlan) ? "Plan" : "Mail",
         boxes = [],
         account = {},
         box = "",
@@ -548,10 +713,23 @@
         if (!boxes.some((b) => b.id === box)) box = "";
         $("#nav").replaceChildren(
           ...["Mail", "API keys", "Webhooks", "Domains", "Plan"].map((name) =>
-            btn(name, () => go(name), name === page ? "on" : ""),
+            btn(
+              {
+                Mail: "Inboxes",
+                Plan: "Billing",
+                "API keys": "Keys & connections",
+              }[name] || name,
+              () => go(name),
+              name === page ? "on" : "",
+            ),
           ),
         );
-        $("#title").textContent = page;
+        $("#title").textContent =
+          {
+            Mail: "Inboxes",
+            Plan: "Billing",
+            "API keys": "Keys & connections",
+          }[page] || page;
         actions.replaceChildren();
         content.replaceChildren();
         const domain = account.plan === "Pro" ? await api("domains") : null;
@@ -589,7 +767,10 @@
               "primary",
             ),
           );
-          if (boxes.length) actions.prepend(btn("Compose", () => compose()));
+          if (boxes.length) {
+            actions.firstElementChild.classList.remove("primary");
+            actions.prepend(btn("Compose", () => compose(), "primary"));
+          }
           card.className = "grid";
           card.innerHTML =
             '<div id="folders"></div><div id="list"></div><div id="reader"></div>';
@@ -644,7 +825,7 @@
               "p",
               boxes.length
                 ? "Incoming mail will appear automatically."
-                : "Choose an address, then send it an email or connect an agent with an API key.",
+                : "Choose an address or paste the setup prompt into your agent to connect through MCP.",
             ),
           );
           $("#reader").append(empty);
@@ -707,7 +888,11 @@
             "Received this month",
             account.received + " / " + (pro ? 2500 : 100),
           );
-          row(card, "Sent this month", account.sent + " / " + (pro ? 100 : 0));
+          row(
+            card,
+            "Sent this month",
+            pro ? account.sent + " / 100" : "Sending requires Pro",
+          );
           row(
             card,
             "Storage",
@@ -747,7 +932,7 @@
                   label,
                   async () =>
                     location.assign((await api("billing", { plan })).url),
-                  "primary",
+                  requestedPlan && requestedPlan !== plan ? "" : "primary",
                 ),
               );
           }
@@ -759,7 +944,7 @@
           el(
             "p",
             keys
-              ? "Use a bearer key with /v1 or /mcp. Workspace keys can create inboxes and access all mail."
+              ? "Revoke an MCP connection here to stop agent access. Workspace keys can create inboxes and read all mail."
               : "Pro sends signed message events to public HTTPS endpoints. Verify the signature before processing.",
           ),
         );
@@ -803,7 +988,18 @@
             ),
           );
       }
-      render().catch((e) => toast(e.message));
+      async function initial() {
+        content.textContent = "Loading your workspace…";
+        try {
+          await render();
+        } catch (e) {
+          content.replaceChildren(
+            el("p", e.message),
+            btn("Try again", initial),
+          );
+        }
+      }
+      initial();
       setInterval(() => {
         if (!document.hidden && page === "Mail") list().catch(() => {});
       }, 15000);

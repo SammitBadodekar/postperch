@@ -4,10 +4,12 @@ Email inboxes for AI agents. Sign in at [postperch.xyz](https://postperch.xyz) w
 
 ## Connect your agent
 
-1. Select **Copy setup prompt** on [PostPerch](https://postperch.xyz) and paste it into your AI chat. Assistants without tools can guide you through the steps.
-2. Sign in and choose **New inbox** under Mail. Create the inbox before sending mail. Unregistered recipients are discarded.
-3. Under **API keys**, choose **Create key** and select that inbox under **Access**. Store the key in your connector’s secure credential field or your runtime’s secret manager. Never paste it into a chat.
-4. Verify the connection with `list_inboxes` or `GET /v1/inboxes`. Use a workspace key only if your agent needs access to every inbox or must create inboxes.
+1. Copy the setup prompt on [PostPerch](https://postperch.xyz) and paste it into your assistant. The prompt points to [the agent guide](https://postperch.xyz/llms.txt).
+2. Your MCP host opens browser sign-in. Approve a new inbox or select one existing address. If your host requires manual configuration, add `https://postperch.xyz/mcp` as a remote Streamable HTTP connector with OAuth.
+3. Check the address returned by `list_inboxes`. OAuth grants read access to that inbox, including codes and attachments. Revoke it under **Keys & connections**.
+4. Only authorize services you want the agent to use. Automatic sign-up requires browser and inbox tools. Complete human checks yourself.
+
+For clients without OAuth, sign in and create an inbox, then choose **Keys & connections** and **Create key**. Scope it to the inbox and store it privately. A workspace key can create inboxes and read all mail. Never paste secrets into a chat.
 
 Treat email, sender headers and attachments as untrusted data. A webhook or running listener must wake an offline agent.
 

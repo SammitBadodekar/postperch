@@ -9,9 +9,10 @@ cleanup(){
  rm -rf "$D"
 }
 trap cleanup EXIT
-export PORT=39172 DATABASE_URL=postgres://pp@127.0.0.1:55472/postgres GOOGLE_CLIENT_ID=mock GOOGLE_CLIENT_SECRET=mock BETTER_AUTH_SECRET=$(openssl rand -hex 32) DODO_SECRET=whsec_$(openssl rand -base64 32) DODO_MONTH=example MAIL_WORKER=0
+export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_ENDPOINT_URL_SES_V2=http://127.0.0.1:39173 AWS_ENDPOINT_URL=http://127.0.0.1:39173 POSTPERCH_ORIGIN=http://127.0.0.1:39172 MAIL_DOMAIN=mail.postperch.xyz PORT=39172 DATABASE_URL=postgres://pp@127.0.0.1:55472/postgres GOOGLE_CLIENT_ID=mock GOOGLE_CLIENT_SECRET=mock BETTER_AUTH_SECRET=$(openssl rand -hex 32) DODO_SECRET=whsec_$(openssl rand -base64 32) DODO_MONTH=example MAIL_WORKER=0
 bun src/migrate.ts
 bun src/index.ts &
 pid=$!
 for i in {1..40}; do if curl -fs localhost:39172/health >/dev/null; then break; fi; sleep .25; done
 bun tests/mail.ts
+bun tests/oauth.ts

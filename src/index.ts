@@ -1,5 +1,13 @@
 import { origin, mailDomain } from "./config";
-import { home } from "./home";
+import {
+  authRequest,
+  validFlow,
+  approve,
+  agentGuide,
+  metadata,
+  oauthMcp,
+} from "./connect";
+import { home as template } from "./home";
 import { auth, pool } from "./auth";
 import { Elysia } from "elysia";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -10,6 +18,9 @@ import { listen, events } from "./events";
 import { billingEvent, checkout } from "./billing";
 import { mcp } from "./mcp";
 
+const home = template
+  .replaceAll("mail.postperch.xyz", mailDomain)
+  .replaceAll("https://postperch.xyz", origin);
 const db = drizzle(pool);
 const dashboard = (
   await Bun.file(new URL("./dashboard.html", import.meta.url)).text()
@@ -20,6 +31,12 @@ async function route(request: Request) {
   try {
     if (p === "/billing/event" && request.method === "POST")
       return Response.json(await billingEvent(request));
+    if (p === "/connect/approve") return await approve(request);
+    if (
+      p === "/mcp" &&
+      !/^Bearer pp_/.test(request.headers.get("authorization") || "")
+    )
+      return await oauthMcp(request);
     const a = await identify(request);
     if (p === "/mcp") {
       if (a.session) fail(401, "Bearer key required");
@@ -65,6 +82,39 @@ async function route(request: Request) {
   }
 }
 new Elysia({ serve: { idleTimeout: 150, maxRequestBodySize: 1024 * 1024 } })
+  .get("/.well-known/oauth-authorization-server/api/auth", ({ request }) =>
+    metadata(request),
+  )
+  .get("/.well-known/oauth-authorization-server", ({ request }) =>
+    metadata(request),
+  )
+  .get("/.well-known/oauth-protected-resource/mcp", ({ request }) =>
+    auth.handler(request),
+  )
+  .get("/.well-known/oauth-protected-resource", ({ request }) =>
+    auth.handler(request),
+  )
+  .get("/llms.txt", () => agentGuide)
+  .get("/llm.txt", () => agentGuide)
+  .get("/.well-known/mcp.json", () => ({
+    mcpServers: { postperch: { type: "http", url: origin + "/mcp" } },
+  }))
+  .get("/connect/:step", async ({ request }) =>
+    !(await validFlow(request))
+      ? new Response(
+          "This request is invalid or expired. Reconnect from your assistant.",
+          { status: 400 },
+        )
+      : new Response(home, {
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store",
+            "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy": "frame-ancestors 'none'",
+          },
+        }),
+  )
+  .post("/connect/approve", ({ request }) => route(request), { parse: "none" })
   .get("/app", async ({ request }) =>
     !(await auth.api.getSession({ headers: request.headers }))
       ? Response.redirect(origin + "/")
@@ -72,20 +122,29 @@ new Elysia({ serve: { idleTimeout: 150, maxRequestBodySize: 1024 * 1024 } })
           headers: {
             "Content-Type": "text/html; charset=utf-8",
             "Referrer-Policy": "no-referrer",
+            Vary: "Accept",
+            "Content-Security-Policy": "frame-ancestors 'none'",
           },
         }),
   )
-  .get(
-    "/",
-    () =>
-      new Response(home, {
-        headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          "Referrer-Policy": "no-referrer",
-        },
-      }),
+  .get("/", ({ request }) =>
+    request.headers.get("accept")?.split(",")[0].startsWith("text/markdown")
+      ? new Response(agentGuide, {
+          headers: {
+            "Content-Type": "text/markdown; charset=utf-8",
+            Vary: "Accept",
+          },
+        })
+      : new Response(home, {
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Referrer-Policy": "no-referrer",
+            Vary: "Accept",
+            "Content-Security-Policy": "frame-ancestors 'none'",
+          },
+        }),
   )
-  .all("/api/auth/*", ({ request }) => auth.handler(request), { parse: "none" })
+  .all("/api/auth/*", ({ request }) => authRequest(request), { parse: "none" })
   .get("/health", async ({ status }) => {
     try {
       await db.execute("select 1");

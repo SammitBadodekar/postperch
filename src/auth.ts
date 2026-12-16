@@ -1,6 +1,8 @@
 import { region, origin, site, identityArn } from "./config";
 import { betterAuth } from "better-auth";
-import { magicLink } from "better-auth/plugins";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { mcp } from "@better-auth/mcp";
+import { magicLink, jwt } from "better-auth/plugins";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { Pool } from "pg";
 
@@ -15,6 +17,8 @@ export const pool = new Pool({
   connectionString: required("DATABASE_URL"),
   max: 5,
 });
+export const grant = new AsyncLocalStorage<string>();
+export const resource = origin + "/mcp";
 export const auth = betterAuth({
   appName: "PostPerch",
   baseURL: origin,
@@ -36,6 +40,26 @@ export const auth = betterAuth({
     },
   },
   plugins: [
+    jwt({ disableSettingJwtHeader: true }),
+    mcp({
+      resource,
+      loginPage: origin + "/connect/login",
+      consentPage: origin + "/connect/consent",
+      scopes: ["mail", "offline_access"],
+      clientRegistrationDefaultScopes: ["mail", "offline_access"],
+      clientRegistrationRequirePKCE: true,
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
+      grantTypes: ["authorization_code", "refresh_token"],
+      postLogin: {
+        page: origin + "/connect/consent",
+        shouldRedirect: () => false,
+        consentReferenceId: () => grant.getStore(),
+      },
+      customAccessTokenClaims: ({ referenceId }) => ({
+        postperchGrant: referenceId,
+      }),
+    }),
     magicLink({
       expiresIn: 600,
       storeToken: "hashed",
