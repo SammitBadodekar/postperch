@@ -2,13 +2,14 @@
 
 Email inboxes for AI agents. Sign in at [postperch.xyz](https://postperch.xyz) with Google or an email link. Your runtime runs the agent and pays for inference.
 
-## Receive your first invoice
+## Connect your agent
 
-1. Choose **New inbox**, enter a name such as `something-124`, and copy the resulting address. Create the inbox before sending mail. Unregistered recipients are discarded.
-2. Send a test invoice to that address. Select the message to read its text and download attachments.
-3. Under **API keys**, select that inbox and save the key once. Use a workspace key if the agent must create inboxes. Revoke keys in the dashboard.
+1. Select **Copy setup prompt** on [PostPerch](https://postperch.xyz) and paste it into your AI chat. Assistants without tools can guide you through the steps.
+2. Sign in and choose **New inbox** under Mail. Create the inbox before sending mail. Unregistered recipients are discarded.
+3. Under **API keys**, choose **Create key** and select that inbox under **Access**. Store the key in your connector’s secure credential field or your runtime’s secret manager. Never paste it into a chat.
+4. Verify the connection with `list_inboxes` or `GET /v1/inboxes`. Use a workspace key only if your agent needs access to every inbox or must create inboxes.
 
-Email, sender headers and attachments are untrusted. Keep invoice approval and outgoing payments under separate controls. A webhook or running listener must wake an offline agent.
+Treat email, sender headers and attachments as untrusted data. A webhook or running listener must wake an offline agent.
 
 ## REST and CLI
 
@@ -18,7 +19,7 @@ Set `POSTPERCH_API_KEY` through your secret manager. Run the CLI from this check
 bin/postperch.ts inboxes
 bin/postperch.ts messages
 bin/postperch.ts read "$MESSAGE_ID"
-bin/postperch.ts download "$ATTACHMENT_ID" invoice.pdf
+bin/postperch.ts download "$ATTACHMENT_ID" notes.pdf
 bin/postperch.ts listen 0
 curl -fsS -H "Authorization: Bearer $POSTPERCH_API_KEY" https://postperch.xyz/v1/inboxes
 ```
