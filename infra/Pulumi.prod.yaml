@@ -4,3 +4,4 @@ config:
   postperch:dnsToken:
     secure: v1:70I6onT1m5nST9hN:Gy1LlPoOwzZW1dw4BwXLSjEsz/1x2ok+fx0rLIH5KaWQ4J1x2l9eEUk5LpGcR1il1IYStuH2Wkg22TyFeWbN05/GgHjB
   postperch:dnsIds: '{"postperch.xyz": "37da648e057d3e18a1d340724cec4e61", "gwvd6mrrxcnkgwurwgeziwy4m32kclzm._domainkey.postperch.xyz": "1645d5a0f49f7d84f19c26657a0c8fb6", "nsaie6j7lmj3dbxcvgzflhhe4tkw6ae6._domainkey.postperch.xyz": "9455d01768b77f7e6e3bb13dd89cbc1f", "ukosnjfilr2lijk3h6zkraqkqkztc7kg._domainkey.postperch.xyz": "65fbed429d65ec5ddd65ce1a0f87eaa0"}'
+  postperch:mailDomains: pp-test.samz.in
