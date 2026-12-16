@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+env=${1:?Use dev for sandbox or prod for production}
+[[ $env == prod || $env == dev ]] || exit 2
+infisical export --projectId=cd1c33f1-0975-4865-8755-77b115889c35 --env="$env" --format=json --silent |
+python3 -c 'import os,json,sys
+values={v["key"]:v["value"] for v in json.load(sys.stdin) if v["key"] in ("DODO_PAYMENTS_ENVIRONMENT","DODO_PAYMENTS_API_KEY")}
+assert values["DODO_PAYMENTS_ENVIRONMENT"]==("live_mode" if sys.argv[1]=="prod" else "test_mode")
+os.environ.update(values)
+os.execvp("bun",["bun","ops/billing.ts"])' "$env"

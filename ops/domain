@@ -1,0 +1,27 @@
+#!/bin/bash
+# Operator approval for a single verified, dedicated receiving subdomain.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+domain=${1:?Usage: ops/domain agents.example.com}
+[[ $domain =~ ^([a-z0-9][a-z0-9-]*\.){2,}[a-z]{2,63}$ && $domain != *.postperch.xyz ]] || exit 2
+query() {
+ ssh kvm4 'cd /opt/postperch && docker compose exec -T db psql -XAtq -v ON_ERROR_STOP=1 -U postperch' <<<"$1"
+}
+proof=$(query "select proof from domain_claim join workspace using(owner) where domain='$domain' and verified_at>now()-interval '48 hours' and pro_until>now()")
+[[ $proof =~ ^postperch=[a-f0-9]{64}$ ]] || { echo "No current Pro ownership proof"; exit 1; }
+dig +short TXT "_postperch.$domain" | grep -Fxq "\"$proof\""
+[[ $(dig +short MX "$domain" | awk '{print $2}') == inbound-smtp.ap-south-1.amazonaws.com. ]] || exit 1
+configured=$(infra/pp config --json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("postperch:mailDomains",{}).get("value",""))')
+if [[ ,$configured, != *,$domain,* ]]; then
+ infra/pp config set mailDomains "${configured:+$configured,}$domain" --plaintext
+fi
+infra/pp up
+identity=$(aws sesv2 get-email-identity --region ap-south-1 --email-identity "$domain")
+if [[ $(python3 -c 'import sys,json;print(json.load(sys.stdin)["VerificationStatus"])' <<<"$identity") != SUCCESS ]]; then
+ echo "Publish these CNAMEs on the customer's dedicated subdomain and rerun after verification"
+ python3 -c 'import sys,json
+for token in json.load(sys.stdin)["DkimAttributes"]["Tokens"]:
+ print(token+"._domainkey."+sys.argv[1]+". IN CNAME "+token+".dkim.amazonses.com.")' "$domain" <<<"$identity"
+ exit 0
+fi
+query "update domain_claim set enabled=true, verified_at=now() where domain='$domain' and proof='$proof' returning domain"

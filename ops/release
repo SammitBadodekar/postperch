@@ -8,7 +8,7 @@ target=red
 if grep -qs 'http://red:' live/default.conf; then target=blue; fi
 if [[ ${1:-deploy} == deploy ]]; then
   docker compose up -d --wait db
-  docker compose build "$target"
+  docker compose build "$target" worker
   docker compose run --rm --no-deps "$target" bun src/migrate.ts
   docker compose up -d --no-deps --wait --wait-timeout 60 "$target"
 elif [[ $1 != rollback ]]; then exit 2; fi
@@ -18,6 +18,8 @@ server {
   listen 80;
   add_header X-Postperch-Slot $target always;
   location / {
+    proxy_buffering off;
+    proxy_read_timeout 155s;
     proxy_set_header Host \$host;
     proxy_set_header X-Forwarded-For \$http_x_forwarded_for;
     proxy_set_header X-Real-IP \$http_x_forwarded_for;
@@ -37,5 +39,9 @@ if ! (docker compose exec -T router nginx -t && docker compose exec -T router ng
   done); then
   if test -f live/previous; then mv live/previous live/default.conf; docker compose exec -T router nginx -s reload; fi
   exit 1
+fi
+if [[ ${1:-deploy} == deploy ]]; then
+  docker compose up -d --no-deps worker
+  docker compose exec -T worker bun -e "import {pool} from './src/auth.ts';await pool.query('select 1 from inbox limit 1');await pool.end()"
 fi
 echo "Live: $target"

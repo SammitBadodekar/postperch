@@ -5,3 +5,4 @@ auth.env
 backup.key
 .wrangler/
 live/
+billing.env

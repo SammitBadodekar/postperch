@@ -6,5 +6,5 @@
     "skipLibCheck": true,
     "types": ["bun"]
   },
-  "include": ["src"]
+  "include": ["src","bin","sdk","ops/billing.ts"]
 }

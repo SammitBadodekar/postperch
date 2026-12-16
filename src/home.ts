@@ -33,7 +33,7 @@ document.querySelector('form').onsubmit=e=>{
 el('out').onclick=()=>run(async()=>{await post('sign-out',{});location.reload()});
 run(async()=>{
   const session=await (await fetch('/api/auth/get-session')).json();
-  if(session?.user){el('account').hidden=false;el('address').textContent=session.user.email}
+  if(session?.user){location.replace("/app")}
   else el('login').hidden=false;
 });
 </script></body></html>`;

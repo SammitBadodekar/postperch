@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+D=$(mktemp -d)
+initdb -D "$D/db" -A trust -U pp >/dev/null
+pg_ctl -D "$D/db" -o "-p 55472 -h 127.0.0.1" -l "$D/log" start
+cleanup(){
+ if [[ -n ${pid:-} ]]; then kill "$pid" || true; fi
+ pg_ctl -D "$D/db" stop
+ rm -rf "$D"
+}
+trap cleanup EXIT
+export PORT=39172 DATABASE_URL=postgres://pp@127.0.0.1:55472/postgres GOOGLE_CLIENT_ID=mock GOOGLE_CLIENT_SECRET=mock BETTER_AUTH_SECRET=$(openssl rand -hex 32) DODO_SECRET=whsec_$(openssl rand -base64 32) DODO_MONTH=example MAIL_WORKER=0
+bun src/migrate.ts
+bun src/index.ts &
+pid=$!
+for i in {1..40}; do if curl -fs localhost:39172/health >/dev/null; then break; fi; sleep .25; done
+bun tests/mail.ts

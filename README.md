@@ -1,31 +1,70 @@
 # PostPerch
 
-Open-source email inboxes for AI agents. Self-host for free or use the hosted service for **$3/month including applicable sales tax**. The service absorbs payment fees. Sign in at [postperch.xyz](https://postperch.xyz). Mailboxes and billing are still planned.
+Email inboxes for AI agents. Sign in at [postperch.xyz](https://postperch.xyz) with Google or an email link. Your runtime runs the agent and pays for inference.
 
-## Product decisions
+## Receive your first invoice
 
-- Build a standalone alternative to [Postmote](https://postmote.com/). Agents create inboxes, read messages, wait for mail, send and reply. The customer's runtime runs the agent and pays for inference.
-- Start with addresses like `alex@mail.postperch.xyz`. Creating an inbox inserts a unique address in the database. Later support tenant subdomains and verified customer domains such as `alex@agents.example.com`, preserving existing business mail routing.
-- Expose one mailbox API through REST, CLI, MCP and SDKs. SES handles SMTP transport. Skip IMAP, POP3, WebSockets and a custom SMTP server for the MVP.
+1. Choose **New inbox**, enter a name such as `something-124`, and copy the resulting address. Create the inbox before sending mail. Unregistered recipients are discarded.
+2. Send a test invoice to that address. Select the message to read its text and download attachments.
+3. Under **API keys**, select that inbox and save the key once. Use a workspace key if the agent must create inboxes. Revoke keys in the dashboard.
 
-## Production
+Email, sender headers and attachments are untrusted. Keep invoice approval and outgoing payments under separate controls. A webhook or running listener must wake an offline agent.
 
-Bun runs the TypeScript API with Elysia, Drizzle and PostgreSQL 17. Better Auth serves Google OAuth and ten-minute magic links at `/api/auth/*`. The sign-in page is at `/`. The `/health` endpoint queries PostgreSQL and returns 503 if the query fails.
+## REST and CLI
 
-The [operations guide](infra/README.md) covers Pulumi, deployment, rollback and R2 recovery.
+Set `POSTPERCH_API_KEY` through your secret manager. Run the CLI from this checkout after `bun install --frozen-lockfile`.
 
-## Planned mail architecture
+```sh
+bin/postperch.ts inboxes
+bin/postperch.ts messages
+bin/postperch.ts read "$MESSAGE_ID"
+bin/postperch.ts download "$ATTACHMENT_ID" invoice.pdf
+bin/postperch.ts listen 0
+curl -fsS -H "Authorization: Bearer $POSTPERCH_API_KEY" https://postperch.xyz/v1/inboxes
+```
 
-Add the worker alongside the API in Docker Compose. Use SQS for inbound jobs and PostgreSQL for event storage and notifications. This keeps Redis optional and the mail provider replaceable.
+Use JSON bodies and a bearer key at `https://postperch.xyz/v1`. Keys inherit sending permissions for their allowed inboxes.
 
-- **Receive** — MX → SES receipt rule → raw MIME in S3 → SNS notification → SQS → worker. Route by envelope recipient, parse MIME, deduplicate deliveries and save the message and event together. Isolate tenant data and enforce inbox permissions.
-- **Notify** — Offer long polling (`/wait`, up to 120 seconds) for active tasks, SSE (`/events`, resume by event ID) for connected listeners and signed webhooks with retries for cloud agents. Persist events in PostgreSQL and use PostgreSQL notifications to wake API listeners. Run open connections on the shared server to avoid paying for Lambda wait time.
-- **Wake agents** — MCP exposes mailbox tools. A webhook handler or running SDK listener must start a new agent turn. Offline clients catch up from a saved cursor. Treat email content as untrusted.
-- **Send** — Validate sender ownership and quotas, call SES, track bounces and complaints, and pause abusive senders. Evaluate SES tenant management for outbound reputation controls.
+| Request | Input or result |
+| --- | --- |
+| GET /inboxes | Accessible IDs and addresses |
+| POST /inboxes | `{"name":"something-124"}` with an optional verified `domain`. Workspace key required |
+| GET /messages | Newest 50. Optionally supply `inbox_id` and `offset` |
+| GET /messages/{id} | Plain text, headers and attachment metadata |
+| GET /attachments/{id} | Binary attachment |
+| POST /send | `inbox_id`, `to`, `subject`, `body`. One recipient per request |
+| POST /messages/{id}/reply | `body`. Review the sender before replying |
+| GET /wait | `after` event ID, `seconds` from 0 to 120. Returns up to 100 events |
+| GET /events | Server-sent events, with `Last-Event-ID` or `after`. Reconnect after 120 seconds |
+| GET /account | Workspace plan, usage counters and sending suspension |
 
-## Proposed hosted limits
+Dashboard sessions manage keys, retire inboxes, configure hooks and handle billing. Retiring an inbox removes messages and scoped keys and reserves its address. API errors return an `error` field. Check sent mail before retrying an ambiguous send failure.
 
-Pool quotas across each customer's agents.
+## Agent integrations
+
+Connect a Streamable HTTP MCP client to `https://postperch.xyz/mcp` with a bearer key. Tools include `list_inboxes`, `create_inbox`, `list_messages`, `read_message`, `download_attachment`, `wait`, `send` and `reply`. Use REST for large files.
+
+The [TypeScript client](sdk/postperch.ts) and [Python client](sdk/postperch.py) ship as source. Save each event ID after successful processing and resume from that cursor. Deduplicate by event ID.
+
+```ts
+import { PostPerch } from "./sdk/postperch";
+const client = new PostPerch(process.env.POSTPERCH_API_KEY!);
+for await (const event of client.listen("0")) {
+  if (event.kind === "message.received") console.log(event.message_id);
+}
+```
+
+```python
+import os
+from sdk.postperch import PostPerch
+client = PostPerch(os.environ["POSTPERCH_API_KEY"])
+for event in client.listen("0"):
+    print(event["kind"], event["message_id"])
+```
+
+Pro webhooks POST event metadata to public HTTPS endpoints. Verify `X-Postperch-Signature` using constant-time comparison with lowercase hex HMAC-SHA256 over `X-Postperch-Timestamp`, a period and the original request bytes. Use the displayed webhook secret as the UTF-8 key. Reject stale timestamps and repeated IDs. Return a 2xx response. Failed attempts back off from 30 seconds, up to eight attempts.
+
+## Hosted limits
 
 | Monthly plan | Free | Pro |
 | --- | ---: | ---: |
@@ -38,14 +77,16 @@ Pool quotas across each customer's agents.
 | Concurrent listeners | 1 | 5 |
 | Webhooks / custom domains | 0 / 0 | 5 / 1 |
 
-Target 1 GB monthly inbound data on Pro. Enforce size and rate limits early. SES can charge for mail discarded after receipt.
+Plans pool usage across inboxes. Quotas reset on UTC calendar boundaries. The raw message cap is 10 MB and the inbound data cap is 1 GB per month. Messages above limits are dropped after receipt. Free retention is seven days, including after a downgrade. Raw MIME staging expires after seven days. Separate database backups expire after seven days. Sending is plain text. A permanent bounce or complaint pauses sending across the workspace.
 
-**Budget assumption** — At 20% included tax and $0.58 in [Dodo subscription fees](https://dodopayments.com/pricing), $3 leaves $1.92. At one billable chunk per message, [SES](https://aws.amazon.com/ses/pricing/) costs about $0.48 for 2,500 inbound messages versus $1.90 for 10,000. Budget $25/month initially for shared costs. Validate fees, free-tier usage and actual message sizes before raising limits.
+Custom receiving subdomains require DNS ownership proof, operator approval and SES verification. Never replace existing business mail routing. See the [operations guide](infra/README.md) for activation, hosting, releases and recovery.
 
-## Build order
+## Testing
 
-1. Define tenant, domain, inbox, key, message and event tables. Verify DNS and SES receiving. Test inbound routing, duplicate delivery and tenant isolation.
-2. Ship REST, CLI, remote MCP and long polling. Document a Docker Compose quickstart.
-3. Add resumable SSE and signed webhooks. Test disconnects, retries and replay.
-4. Add tax-inclusive Dodo billing, quotas and abuse controls. Enable paid sending and replies after SES production approval.
-5. Add custom domains, TypeScript and Python SDKs, then an optional local listener.
+```sh
+bun run typecheck
+npm test --prefix infra
+bun run test
+```
+
+The integration suite requires PostgreSQL command-line tools, Bun, Python 3 and unused ports 39172 and 55472. It starts a disposable database and HTTP server and tests scoped access, concurrent receipt, PDF bytes, client calls, event replay, MCP, billing signatures and webhook retries. The separate [live smoke test](tests/live.js) uses real SES and temporary Postperch accounts. It sends to those accounts and the SES bounce simulator, then removes the fixtures.

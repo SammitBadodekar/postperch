@@ -1,0 +1,23 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::postperch-inbound-801632321859-ap-south-1/raw/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["sqs:ReceiveMessage", "sqs:DeleteMessage"],
+      "Resource": "arn:aws:sqs:ap-south-1:801632321859:postperch-inbound"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "ses:SendEmail",
+      "Resource": "arn:aws:ses:ap-south-1:801632321859:identity/postperch.xyz",
+      "Condition": {
+        "StringLike": { "ses:FromAddress": "*@mail.postperch.xyz" }
+      }
+    }
+  ]
+}

@@ -16,15 +16,47 @@ The wrapper uses a local Pulumi backend in `~/.local/share/postperch`. Preserve 
 
 ## Access and ownership
 
-- The host bootstrap generates missing credentials only. The root-only files in `/opt/postperch` are `.env` for PostgreSQL, `auth.env` for Better Auth, Google and SES, and `backup.key` for uploads. Back them up separately. New hosts require the scoped IAM credentials in `POSTPERCH_AWS_KEY_ID` and `POSTPERCH_AWS_KEY_SECRET` plus Infisical access to the production Shadowclips project. Never use the operator AWS profile as the app identity.
+- The host bootstrap generates missing credentials only. The root-only files in `/opt/postperch` are `.env` for PostgreSQL, `auth.env` for Better Auth, Google and SES, `billing.env` for Dodo, and `backup.key` for uploads. Back them up separately. New hosts require the scoped IAM credentials in `POSTPERCH_AWS_KEY_ID` and `POSTPERCH_AWS_KEY_SECRET` plus Infisical access to the production Shadowclips project. Never use the operator AWS profile as the app identity.
 - The Google client belongs to Shadowclips. Keep the authorized redirect `https://postperch.xyz/api/auth/callback/google` alongside existing redirects. Google client settings and the IAM access key remain externally managed.
-- AWS IAM reads are denied to the current CLI profile. With a deployment identity that can manage the dedicated user and inline policy, run `infra/pp config set manageIam true` and preview the imports. The policy document is in `ops/sender.json`.
-- A dedicated Cloudflare provider manages the apex and three SES DKIM records in `postperch.zone`. The token is limited to DNS Edit on postperch.xyz. Its encrypted value and the record IDs are in the production stack configuration. Rotate with `infra/pp config set --secret dnsToken` using the interactive prompt. Wrangler handles R2 and Workers separately.
-- Dodo's existing products belong to another app. No live checkout, webhook or billing keys are configured for PostPerch.
+- AWS IAM reads are denied to the current CLI profile. With a deployment identity that can manage the dedicated user and inline policy, run `infra/pp config set manageIam true` and preview the imports. The policies are in `ops/sender.json` and `infra/runtime-policy.json`.
+- A dedicated Cloudflare provider manages the apex and three SES DKIM records in `postperch.zone` plus the receiving MX in `index.ts`. The token is limited to DNS Edit on postperch.xyz. Its encrypted value and the record IDs are in the production stack configuration. Rotate with `infra/pp config set --secret dnsToken` using the interactive prompt. Wrangler handles R2 and Workers separately.
+- Dodo shares the Shadowclips merchant credentials. Dedicated PostPerch product IDs and a separate signed endpoint at `/billing/event` isolate subscription handling. The endpoint filters events by product and workspace metadata. Run `ops/configure-billing dev` for sandbox checkout creation. Use `ops/configure-billing prod` to provision the two live products, create or reuse the webhook, and install billing.env on kvm4. Run it before the first release on a new production host. Recreate the API slots through successive releases after rotating credentials. No live purchase is part of the checks.
 
 ## Inbound deployment permissions
 
-The customer-managed AWS policy `PostPerchInboundPulumi` is attached to the `cli` deployment identity. Its source is `inbound-policy.json`. The attachment is managed outside the stack because the deployment identity cannot administer IAM. Never attach it to the sign-in service. It allows managing the PostPerch inbound bucket, topic and queues. SES receipt rule operations can affect all receiving rules in Mumbai. Check for an existing active rule set before activation. The policy grants no IAM administration or access to read message bodies. A separate runtime policy is needed for the mail worker.
+The customer-managed AWS policy `PostPerchInboundPulumi` is attached to the `cli` deployment identity. Its source is `inbound-policy.json`. The attachment is managed outside the stack because the deployment identity cannot administer IAM. Never attach it to the sign-in service. It allows managing the PostPerch inbound bucket, topic and queues. SES receipt rule operations can affect all receiving rules in Mumbai. Check for an existing active rule set before activation. The policy grants no IAM administration or access to read message bodies. The runtime identity postperch-auth has the separate mailbox and login policies. It can read raw mail, acknowledge SQS messages and send from PostPerch. Keep this credential out of client SDKs.
+
+## Mail routing and operations
+
+The Mumbai SES rule accepts mail for `mail.postperch.xyz`. S3 stores the original MIME in the private raw prefix, with seven-day expiry. SES publishes the receipt and envelope recipients to SNS. SNS delivers to SQS. The worker consumes the queue and inserts the message, files, usage, event and webhook tasks in one transaction per inbox. SES bounce and complaint events use the same topic. Permanent bounces and complaints suspend sending. Investigate the provider feedback before removing a suspension.
+
+Run `ssh kvm4 'cd /opt/postperch && docker compose logs --tail 100 worker'` for processing errors. Inspect the `postperch-inbound-dlq` queue in ap-south-1 after repeated failures. Raw mail and both queues expire after seven days. A failed webhook remains in delivery with attempts=8 until its event or endpoint is removed.
+
+For the live smoke test, run the following from the repo root. This sends real test mail between ephemeral addresses and to the SES bounce simulator. The script uses the service key already inside the worker. Never log raw signup links, mail bodies or authorization headers.
+
+```sh
+ssh kvm4 'cd /opt/postperch && docker compose exec -T worker bun -' < tests/live.js
+```
+
+## Custom receiving subdomains
+
+A paid owner must first publish the TXT proof and a single SES MX on a dedicated subdomain, then click Verify DNS. After checking ownership, run `ops/domain agents.example.com` with the actual subdomain. Review the Pulumi plan for the additional recipient and SES identity. Have the owner publish the generated DKIM CNAMEs and rerun after SES verification. The script enables the claim only after checking the proof, routing and identity. The worker rechecks the records and pauses delivery when proof ages beyond 48 hours. Custom domains support receiving only.
+
+## Self-hosting
+
+On a Linux Docker Compose host, use a separate checkout, HTTPS reverse proxy to 127.0.0.1:4200, and your own AWS and Google projects. The checked-in Pulumi production stack targets the hosted account and should not be applied unchanged to another account. Use `mail.ts` as the reference for the bucket, topic, queues and rules. Provision a verified SES identity matching the site hostname and a receiving MX for the mail subdomain. Authorize the Google redirect at `/api/auth/callback/google` on your site.
+
+For a fresh installation, run the following once. Preserve all generated secrets across upgrades.
+
+```sh
+umask 077
+set -C
+printf 'POSTGRES_PASSWORD=%s\nAPP_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
+printf 'BETTER_AUTH_SECRET=%s\n' "$(openssl rand -hex 32)" > auth.env
+touch billing.env
+```
+
+Add `POSTPERCH_ORIGIN`, `SELF_HOST_OWNER` (the single allowed email address), `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `MAIL_AWS_ACCOUNT`, `MAIL_DOMAIN`, `MAIL_BUCKET`, `MAIL_TOPIC` (ARN) and `MAIL_QUEUE` (URL) to auth.env. The owner gets Pro limits without billing. Run `ops/release` twice to initialize both slots. Configure your own backup target before storing real mail. The production R2 Worker URL is account-specific.
 
 ## Release and rollback
 
@@ -35,7 +67,7 @@ ssh kvm4 'cd /opt/postperch && ops/release rollback'
 curl -fsSi https://postperch.xyz/health
 ```
 
-Rollback switches application traffic only. Inspect the standby release before switching. Pulumi will deploy again when the source hash changes.
+Rollback switches application traffic only. The queue worker runs separately and remains on its deployed version. Roll back its source separately if needed. Inspect the standby release before switching. Pulumi will deploy again when the source hash changes.
 
 ## Recovery
 

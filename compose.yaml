@@ -16,7 +16,7 @@ services:
       timeout: 3s
       retries: 10
   red: &api
-    env_file: auth.env
+    env_file: [auth.env, billing.env]
     build: .
     restart: unless-stopped
     depends_on:
@@ -32,6 +32,14 @@ services:
       timeout: 5s
   blue:
     <<: *api
+  worker:
+    stop_grace_period: 35s
+    build: .
+    command: ["bun", "src/run-worker.ts"]
+    restart: unless-stopped
+    env_file: auth.env
+    environment:
+      DATABASE_URL: postgres://postperch:${APP_PASSWORD:?required}@db:5432/postperch
   router:
     image: nginx:alpine
     restart: unless-stopped

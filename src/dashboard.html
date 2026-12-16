@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mail · PostPerch</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font: 14px/1.5 system-ui;
+        color: #183d35;
+        background: #f6f7f1;
+      }
+      button,
+      a,
+      input,
+      textarea,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      a {
+        cursor: pointer;
+      }
+      button,
+      select,
+      input,
+      textarea {
+        border: 1px solid #d6ded7;
+        border-radius: 9px;
+        padding: 10px 14px;
+        background: white;
+      }
+      button:hover,
+      a:hover {
+        background: #eef5e9;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      button.primary {
+        background: #183d35;
+        color: white;
+        border-color: #183d35;
+      }
+      button.primary:hover {
+        background: #2a5549;
+      }
+      input,
+      textarea,
+      select {
+        width: 100%;
+      }
+      textarea {
+        resize: vertical;
+      }
+      header,
+      .bar,
+      nav,
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header,
+      .bar,
+      .row {
+        justify-content: space-between;
+      }
+      header {
+        padding: 18px 4%;
+        border-bottom: 1px solid #dde3da;
+        background: white;
+      }
+      header strong {
+        font-size: 21px;
+        letter-spacing: -1px;
+      }
+      header strong span {
+        background: #d1ee85;
+        padding: 5px 9px;
+        border-radius: 10px;
+        margin-right: 9px;
+      }
+      nav button {
+        border: none;
+        background: none;
+      }
+      nav button.on {
+        background: #e7f2d8;
+        font-weight: 650;
+      }
+      main {
+        margin: 36px auto;
+        width: min(1200px, 94%);
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 30px;
+        letter-spacing: -1.4px;
+      }
+      h2 {
+        letter-spacing: -0.6px;
+        font-size: 21px;
+      }
+      small,
+      .sub,
+      time {
+        font-size: 13px;
+        color: #5e706a;
+      }
+      article,
+      .card {
+        background: white;
+        border: 1px solid #dce2db;
+        border-radius: 16px;
+        overflow: hidden;
+        margin-top: 20px;
+      }
+      .card {
+        padding: 24px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 230px minmax(240px, 1fr) minmax(0, 1.55fr);
+        min-height: 60vh;
+      }
+      .grid > div {
+        padding: 18px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .grid > div + div {
+        border-left: 1px solid #e2e6df;
+      }
+      #folders {
+        background: #f9fbf6;
+      }
+      .item {
+        width: 100%;
+        text-align: left;
+        display: block;
+        border: 0;
+        background: transparent;
+        padding: 13px 10px;
+        margin-bottom: 3px;
+      }
+      .item.active {
+        background: #e8f2dd;
+      }
+      .item b,
+      .item small {
+        display: block;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .empty {
+        margin: 55px auto;
+        text-align: center;
+        color: #63786e;
+        max-width: 300px;
+      }
+      .empty b {
+        display: block;
+        color: #183d35;
+        font-size: 18px;
+        margin-bottom: 8px;
+      }
+      pre {
+        white-space: pre-wrap;
+        font: 15px/1.65 system-ui;
+        overflow-wrap: anywhere;
+      }
+      a.file {
+        display: block;
+        margin: 8px 0;
+        padding: 12px;
+        border: 1px solid #e2e6df;
+        border-radius: 8px;
+      }
+      .row {
+        padding: 15px 0;
+        border-bottom: 1px solid #e2e6df;
+      }
+      .row:last-child {
+        border: 0;
+      }
+      .row > div {
+        overflow-wrap: anywhere;
+        max-width: 100%;
+      }
+      .bar {
+        margin: 12px 0;
+      }
+      .danger {
+        color: #952b26;
+      }
+      dialog {
+        width: min(480px, 93vw);
+        border: 0;
+        border-radius: 16px;
+        color: inherit;
+        padding: 26px;
+      }
+      dialog::backdrop {
+        background: #112b2559;
+      }
+      label {
+        display: block;
+        margin: 16px 0;
+      }
+      label > * {
+        margin-top: 5px;
+      }
+      #toast {
+        position: fixed;
+        bottom: 25px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: white;
+        background: #193d34;
+        padding: 12px 22px;
+        border-radius: 10px;
+        z-index: 3;
+      }
+      #toast:empty {
+        display: none;
+      }
+      code {
+        overflow-wrap: anywhere;
+      }
+      hr {
+        border: none;
+        border-top: 1px solid #e2e6df;
+        margin: 20px 0;
+      }
+      .tag {
+        background: #d1ee85;
+        border-radius: 20px;
+        font-weight: 600;
+        padding: 4px 10px;
+      }
+      #reader {
+        max-height: 75vh;
+        overflow: auto;
+      }
+      #reader p {
+        margin: 9px 0;
+      }
+      @media (max-width: 850px) {
+        .grid {
+          display: block;
+        }
+        .grid > div + div {
+          border-left: none;
+          border-top: 1px solid #e2e6df;
+        }
+        #folders,
+        #list {
+          max-height: 34vh;
+          overflow: auto;
+        }
+        main {
+          margin: 20px auto;
+        }
+        nav {
+          order: 3;
+          width: 100%;
+          gap: 3px;
+        }
+        nav button {
+          padding: 8px;
+        }
+        .empty {
+          margin: 16px auto;
+        }
+        #reader {
+          max-height: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong><span>✉</span>PostPerch</strong>
+      <nav id="nav"></nav>
+      <button id="logout">Sign out</button>
+    </header>
+    <main>
+      <div class="bar">
+        <h1 id="title">Mail</h1>
+        <div id="actions" class="bar"></div>
+      </div>
+      <div id="content"></div>
+    </main>
+    <dialog>
+      <form>
+        <h2></h2>
+        <div id="fields"></div>
+        <div class="bar">
+          <button type="button" id="cancel">Cancel</button
+          ><button class="primary" id="submit">Save</button>
+        </div>
+        <p id="error" class="danger"></p>
+      </form>
+    </dialog>
+    <div id="toast" role="status"></div>
+    <script type="module">
+      const $ = (s) => document.querySelector(s),
+        el = (tag, text, cls = "") => {
+          const n = document.createElement(tag);
+          n.className = cls;
+          n.textContent = text;
+          return n;
+        };
+      const content = $("#content"),
+        actions = $("#actions"),
+        dialog = $("dialog"),
+        form = $("form");
+      let page = "Mail",
+        boxes = [],
+        account = {},
+        box = "",
+        selected = "",
+        offset = 0,
+        clear,
+        version = 0;
+      function toast(msg) {
+        $("#toast").textContent = msg;
+        clearTimeout(clear);
+        clear = setTimeout(() => ($("#toast").textContent = ""), 4000);
+      }
+      async function api(path, body, method = body ? "POST" : "GET") {
+        const res = await fetch("/v1/" + path, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: body && JSON.stringify(body),
+        });
+        if (res.status === 401) {
+          location.replace("/");
+          throw Error("Sign in again");
+        }
+        const result = await res.json();
+        if (!res.ok) throw Error(result.error);
+        return result;
+      }
+      function btn(text, fn, cls = "") {
+        const n = el("button", text, cls);
+        n.type = "button";
+        n.onclick = async () => {
+          n.disabled = true;
+          try {
+            await fn();
+          } catch (e) {
+            toast(e.message);
+          } finally {
+            n.disabled = false;
+          }
+        };
+        return n;
+      }
+      function modal(title, fields, save, action) {
+        $("dialog h2").textContent = title;
+        $("#fields").replaceChildren();
+        $("#error").textContent = "";
+        $("#submit").textContent = save;
+        $("#cancel").textContent = "Cancel";
+        for (const [name, label, type, options] of fields) {
+          const input = el(
+            type === "area"
+              ? "textarea"
+              : type === "select"
+                ? "select"
+                : "input",
+            "",
+          );
+          if (type === "select")
+            for (const [value, title] of options)
+              input.add(new Option(title, value));
+          else if (type === "area") input.rows = 7;
+          else input.type = type || "text";
+          input.name = name;
+          input.required = type !== "select";
+          const l = el("label", label);
+          l.append(input);
+          $("#fields").append(l);
+        }
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          $("#submit").disabled = true;
+          try {
+            const result = await action(Object.fromEntries(new FormData(form)));
+            dialog.close();
+            await render();
+            if (result?.secret) {
+              modal("Save this secret now", [], "Copy", () =>
+                navigator.clipboard.writeText(result.secret),
+              );
+              $("#fields").append(
+                el("p", "It will only be shown once."),
+                el("code", result.secret),
+              );
+              $("#cancel").textContent = "Close";
+            }
+          } catch (e) {
+            $("#error").textContent = e.message;
+          } finally {
+            $("#submit").disabled = false;
+          }
+        };
+        dialog.showModal();
+      }
+      $("#cancel").onclick = () => dialog.close();
+      $("#logout").onclick = async () => {
+        await fetch("/api/auth/sign-out", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{}",
+        });
+        location.replace("/");
+      };
+      const options = () => boxes.map((b) => [b.id, b.address]);
+      function compose(m) {
+        if (account.plan !== "Pro") return go("Plan");
+        modal(
+          m
+            ? "Reply to " + (m.direction === "sent" ? m.recipient : m.sender)
+            : "New message",
+          [
+            ...(m
+              ? []
+              : [
+                  ["inbox_id", "From", "select", options()],
+                  ["to", "To", "email"],
+                  ["subject", "Subject"],
+                ]),
+            ["body", "Message", "area"],
+          ],
+          "Send",
+          async (data) => {
+            await api(m ? "messages/" + m.id + "/reply" : "send", data);
+            toast("Message sent");
+          },
+        );
+        if (!m && box) form.elements.namedItem("inbox_id").value = box;
+      }
+      async function read(id) {
+        selected = id;
+        const m = await api("messages/" + id);
+        if (selected !== id || page !== "Mail") return;
+        const r = $("#reader");
+        r.replaceChildren(
+          el("h2", m.subject || "(no subject)"),
+          el("p", "From  " + m.sender),
+          el("p", "To  " + m.recipient, "sub"),
+          el("time", new Date(m.created).toLocaleString()),
+          document.createElement("hr"),
+          el("pre", m.body),
+        );
+        for (const f of m.attachments) {
+          const a = el(
+            "a",
+            f.filename + " · " + Math.ceil(f.size / 1024) + " KB",
+            "file",
+          );
+          a.href = "/v1/attachments/" + f.id;
+          a.download = f.filename;
+          r.append(a);
+        }
+        r.append(btn("Reply", () => compose(m)));
+        if (innerWidth < 850) r.scrollIntoView({ behavior: "smooth" });
+        await list();
+      }
+      async function list() {
+        const target = $("#list");
+        if (!target) return;
+        const results = await api(
+          "messages?offset=" + offset + (box ? "&inbox_id=" + box : ""),
+        );
+        target.replaceChildren();
+        if (!results.length)
+          target.append(el("p", "No messages here yet.", "empty"));
+        for (const m of results) {
+          const row = btn(
+            "",
+            () => read(m.id),
+            "item" + (selected === m.id ? " active" : ""),
+          );
+          row.append(
+            el("b", m.subject || "(no subject)"),
+            el(
+              "small",
+              m.direction === "sent" ? "To " + m.recipient : m.sender,
+            ),
+            el("small", new Date(m.created).toLocaleString()),
+          );
+          target.append(row);
+        }
+        if (offset)
+          target.append(
+            btn("Newer", () => {
+              offset -= 50;
+              return list();
+            }),
+          );
+        if (results.length === 50)
+          target.append(
+            btn("Older", () => {
+              offset += 50;
+              return list();
+            }),
+          );
+      }
+      function pick(id) {
+        box = id;
+        offset = 0;
+        selected = "";
+        return render();
+      }
+      function row(parent, title, sub, ...buttons) {
+        const n = el("div", "", "row"),
+          info = el("div", "");
+        info.append(el("b", title), el("div", sub, "sub"));
+        n.append(info, ...buttons);
+        parent.append(n);
+      }
+      function go(name) {
+        page = name;
+        selected = "";
+        return render();
+      }
+      async function render() {
+        const v = ++version;
+        [account, boxes] = await Promise.all([api("account"), api("inboxes")]);
+        if (v !== version) return;
+        if (!boxes.some((b) => b.id === box)) box = "";
+        $("#nav").replaceChildren(
+          ...["Mail", "API keys", "Webhooks", "Domains", "Plan"].map((name) =>
+            btn(name, () => go(name), name === page ? "on" : ""),
+          ),
+        );
+        $("#title").textContent = page;
+        actions.replaceChildren();
+        content.replaceChildren();
+        const domain = account.plan === "Pro" ? await api("domains") : null;
+        const card = el("article", "", "card");
+        content.append(card);
+        if (page === "Mail") {
+          actions.append(
+            btn(
+              "New inbox",
+              () =>
+                modal(
+                  "Create an inbox",
+                  [
+                    ["name", "Mailbox name · 3–63 characters"],
+                    [
+                      "domain",
+                      "Domain",
+                      "select",
+                      [
+                        ["mail.postperch.xyz", "mail.postperch.xyz"],
+                        ...(domain?.enabled
+                          ? [[domain.domain, domain.domain]]
+                          : []),
+                      ],
+                    ],
+                  ],
+                  "Create",
+                  async (d) => {
+                    const result = await api("inboxes", d);
+                    box = result.id;
+                    selected = "";
+                    offset = 0;
+                  },
+                ),
+              "primary",
+            ),
+          );
+          if (boxes.length) actions.prepend(btn("Compose", () => compose()));
+          card.className = "grid";
+          card.innerHTML =
+            '<div id="folders"></div><div id="list"></div><div id="reader"></div>';
+          const folders = $("#folders");
+          folders.append(
+            btn(
+              "All messages",
+              () => pick(""),
+              "item" + (!box ? " active" : ""),
+            ),
+          );
+          for (const b of boxes)
+            folders.append(
+              btn(
+                b.address,
+                () => pick(b.id),
+                "item" + (box === b.id ? " active" : ""),
+              ),
+            );
+          if (box) {
+            const current = boxes.find((b) => b.id === box);
+            folders.append(
+              btn("Copy address", async () => {
+                await navigator.clipboard.writeText(current.address);
+                toast("Address copied");
+              }),
+              btn(
+                "Retire",
+                async () => {
+                  if (
+                    confirm(
+                      "Permanently retire " +
+                        current.address +
+                        " and delete its messages and scoped keys?",
+                    )
+                  ) {
+                    await api("inboxes/" + box, null, "DELETE");
+                    await pick("");
+                  }
+                },
+                "danger",
+              ),
+            );
+          }
+          const empty = el("div", "", "empty");
+          empty.append(
+            el(
+              "b",
+              boxes.length ? "Select a message" : "Create your first inbox",
+            ),
+            el(
+              "p",
+              boxes.length
+                ? "Incoming mail will appear automatically."
+                : "Choose an address, then send it an email or connect an agent with an API key.",
+            ),
+          );
+          $("#reader").append(empty);
+          await list();
+          if (selected) await read(selected);
+          return;
+        }
+        if (page === "Domains") {
+          card.append(
+            el("h2", "Receive mail on your own subdomain"),
+            el(
+              "p",
+              "Pro includes one receive-only subdomain. Use a new subdomain such as agents.example.com. Keep existing business MX records intact.",
+            ),
+          );
+          if (account.plan !== "Pro") {
+            card.append(btn("See plans", () => go("Plan")));
+            return;
+          }
+          if (!domain?.verified_at)
+            card.append(
+              btn("Set subdomain", () =>
+                modal(
+                  "New mail subdomain",
+                  [["domain", "Dedicated subdomain"]],
+                  "Save",
+                  (d) => api("domains", d),
+                ),
+              ),
+            );
+          if (domain) {
+            row(card, "TXT · _postperch." + domain.domain, domain.proof);
+            row(
+              card,
+              "MX · " + domain.domain,
+              "10 inbound-smtp.ap-south-1.amazonaws.com",
+            );
+            card.append(
+              el(
+                "p",
+                domain.enabled
+                  ? "Active"
+                  : domain.verified_at
+                    ? "DNS verified. Operator approval and SES verification pending."
+                    : "Publish both records and verify ownership.",
+              ),
+              btn("Verify DNS", () =>
+                api("domains", { verify: true }).then(() => render()),
+              ),
+            );
+          }
+          return;
+        }
+        if (page === "Plan") {
+          card.append(el("span", account.plan, "tag"));
+          const pro = account.plan === "Pro";
+          row(card, "Inboxes", boxes.length + " / " + (pro ? 25 : 3));
+          row(
+            card,
+            "Received this month",
+            account.received + " / " + (pro ? 2500 : 100),
+          );
+          row(card, "Sent this month", account.sent + " / " + (pro ? 100 : 0));
+          row(
+            card,
+            "Storage",
+            (account.storage / 1e6).toFixed(2) +
+              " / " +
+              (pro ? 250 : 10) +
+              " MB",
+          );
+          if (account.suspended)
+            card.append(
+              el("p", "Sending paused after a bounce or complaint.", "danger"),
+            );
+          if (account.selfHosted) return;
+          if (pro)
+            card.append(
+              btn("Cancel at renewal", async () => {
+                if (confirm("Cancel at the end of this billing period?")) {
+                  await api("billing", { plan: "cancel" });
+                  toast("Cancellation scheduled");
+                }
+              }),
+            );
+          else {
+            card.append(
+              el("h2", "PostPerch Pro"),
+              el(
+                "p",
+                "25 inboxes, 2,500 incoming messages, 100 outgoing recipients per month (20 per day), 250 MB and signed webhooks. Prices include tax.",
+              ),
+            );
+            for (const [plan, label] of [
+              ["month", "$3 monthly"],
+              ["year", "$30 annually"],
+            ])
+              card.append(
+                btn(
+                  label,
+                  async () =>
+                    location.assign((await api("billing", { plan })).url),
+                  "primary",
+                ),
+              );
+          }
+          return;
+        }
+        const keys = page === "API keys",
+          route = keys ? "keys" : "hooks";
+        card.append(
+          el(
+            "p",
+            keys
+              ? "Use a bearer key with /v1 or /mcp. Workspace keys can create inboxes and access all mail."
+              : "Pro sends signed message events to public HTTPS endpoints. Verify the signature before processing.",
+          ),
+        );
+        actions.append(
+          btn(
+            keys ? "Create key" : "Add endpoint",
+            () =>
+              modal(
+                keys ? "Create API key" : "New webhook",
+                keys
+                  ? [
+                      ["label", "Name"],
+                      [
+                        "inbox_id",
+                        "Access",
+                        "select",
+                        [["", "All inboxes"], ...options()],
+                      ],
+                    ]
+                  : [["url", "HTTPS URL", "url"]],
+                "Create",
+                (d) => api(route, d),
+              ),
+            "primary",
+          ),
+        );
+        for (const x of await api(route))
+          row(
+            card,
+            x.label || x.url,
+            boxes.find((b) => b.id === x.inbox_id)?.address || "All inboxes",
+            btn(
+              "Revoke",
+              async () => {
+                if (confirm("Revoke access?")) {
+                  await api(route + "/" + x.id, null, "DELETE");
+                  await render();
+                }
+              },
+              "danger",
+            ),
+          );
+      }
+      render().catch((e) => toast(e.message));
+      setInterval(() => {
+        if (!document.hidden && page === "Mail") list().catch(() => {});
+      }, 15000);
+    </script>
+  </body>
+</html>
