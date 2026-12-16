@@ -15,7 +15,7 @@ if ! ssh kvm4 'test -s /opt/postperch/auth.env'; then
   infisical export --projectId=cd1c33f1-0975-4865-8755-77b115889c35 --env=prod --format=json --silent |
     python3 -c 'import json,sys,os,secrets
 d={s["key"]:s["value"] for s in json.load(sys.stdin)}
-values={k:d[k] for k in ("GOOGLE_CLIENT_ID","GOOGLE_CLIENT_SECRET")}
+values={k:d["POSTPERCH_"+k] for k in ("GOOGLE_CLIENT_ID","GOOGLE_CLIENT_SECRET")}
 values.update(BETTER_AUTH_SECRET=secrets.token_hex(32),AWS_ACCESS_KEY_ID=os.environ["POSTPERCH_AWS_KEY_ID"],AWS_SECRET_ACCESS_KEY=os.environ["POSTPERCH_AWS_KEY_SECRET"])
 assert all(v and "\n" not in v for v in values.values())
 print("\n".join(k+"="+v for k,v in values.items()))' |
