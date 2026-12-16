@@ -1,0 +1,9 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Action": "ses:SendEmail",
+    "Resource": "arn:aws:ses:ap-south-1:801632321859:identity/postperch.xyz",
+    "Condition": {"StringEquals": {"ses:FromAddress":"login@postperch.xyz"}}
+  }]
+}

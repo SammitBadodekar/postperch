@@ -1,0 +1,7 @@
+{
+  "name": "postperch-backup",
+  "main": "worker.js",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "r2_buckets": [{"binding":"BACKUPS","bucket_name":"postperch-backups"}]
+}

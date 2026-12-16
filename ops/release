@@ -1,0 +1,41 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p live
+exec 9>live/lock
+flock -n 9
+target=red
+if grep -qs 'http://red:' live/default.conf; then target=blue; fi
+if [[ ${1:-deploy} == deploy ]]; then
+  docker compose up -d --wait db
+  docker compose build "$target"
+  docker compose run --rm --no-deps "$target" bun src/migrate.ts
+  docker compose up -d --no-deps --wait --wait-timeout 60 "$target"
+elif [[ $1 != rollback ]]; then exit 2; fi
+docker compose exec -T "$target" bun -e "if (!(await fetch('http://127.0.0.1:3000/health')).ok) process.exit(1)"
+cat >live/staged <<CONF
+server {
+  listen 80;
+  add_header X-Postperch-Slot $target always;
+  location / {
+    proxy_set_header Host \$host;
+    proxy_set_header X-Forwarded-For \$http_x_forwarded_for;
+    proxy_set_header X-Real-IP \$http_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+    proxy_pass http://$target:3000;
+  }
+}
+CONF
+if test -f live/default.conf; then cp live/default.conf live/previous; fi
+mv live/staged live/default.conf
+docker compose up -d router
+if ! (docker compose exec -T router nginx -t && docker compose exec -T router nginx -s reload &&
+  for i in {1..15}; do
+    sleep 1
+    if curl -fsSi http://127.0.0.1:4200/health | grep -iq "x-postperch-slot: $target"; then exit 0; fi
+    if [[ $i == 15 ]]; then exit 1; fi
+  done); then
+  if test -f live/previous; then mv live/previous live/default.conf; docker compose exec -T router nginx -s reload; fi
+  exit 1
+fi
+echo "Live: $target"

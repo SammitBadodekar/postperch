@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+cd /opt/postperch
+cfg=/etc/caddy/Caddyfile
+exec 8>live/site.lock
+flock 8
+diff -q <(curl -fsS http://127.0.0.1:2019/config/ | python3 -m json.tool --sort-keys) <(caddy adapt --config "$cfg" | python3 -m json.tool --sort-keys)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+cp "$cfg" "$tmp/Caddyfile"
+line='import /etc/caddy/postperch.caddy'
+if ! grep -Fxq "$line" "$cfg"; then
+  if grep -q 'postperch.xyz' "$cfg"; then exit 1; fi
+  printf '\n%s\n' "$line" >>"$tmp/Caddyfile"
+fi
+install -m 644 ops/postperch.caddy /etc/caddy/postperch.caddy
+caddy validate --config "$tmp/Caddyfile"
+if ! cmp -s "$cfg" "$tmp/Caddyfile"; then
+  cp -p "$cfg" live/Caddyfile.before-postperch
+  cat "$tmp/Caddyfile" >"$cfg"
+fi
+systemctl reload caddy

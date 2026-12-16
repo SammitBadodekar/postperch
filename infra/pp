@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+umask 077
+state="$HOME/.local/share/postperch"
+mkdir -p "$state"
+export PULUMI_BACKEND_URL="file://$state"
+export PULUMI_CONFIG_PASSPHRASE_FILE="$state/passphrase"
+test -s "$state/passphrase" || openssl rand -hex 32 >"$state/passphrase"
+if [[ -z ${CLOUDFLARE_API_TOKEN:-} ]]; then
+  CLOUDFLARE_API_TOKEN=$(npx --offline wrangler auth token --json | node -p 'JSON.parse(require("fs").readFileSync(0)).token')
+  export CLOUDFLARE_API_TOKEN
+fi
+exec pulumi "$@"

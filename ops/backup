@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+cd /opt/postperch
+umask 077
+exec 9>live/backup.lock
+flock -n 9
+file=$(mktemp)
+trap 'rm -f "$file"' EXIT
+docker compose exec -T db pg_dump -U postperch -d postperch --no-owner --no-acl | gzip >"$file"
+gzip -t "$file"
+digest=$(sha256sum "$file" | cut -d' ' -f1)
+printf 'Authorization: Bearer %s\n' "$(cat backup.key)" | curl --fail --silent --show-error --max-time 600 --retry 2 -H @- -H "X-SHA256: $digest" -T "$file" https://postperch-backup.badodekarsammit.workers.dev/
+echo "Uploaded $digest"

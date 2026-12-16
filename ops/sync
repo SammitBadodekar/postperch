@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+COPYFILE_DISABLE=1 tar cf - src package.json bun.lock tsconfig.json compose.yaml Dockerfile .dockerignore init-db.sh ops/{backup,release,site,postperch.caddy,postperch-backup.service,postperch-backup.timer} |
+ssh kvm4 'set -eu
+cd /opt/postperch
+tar xf - 2>/dev/null
+test -s .env && test -s auth.env && test -s backup.key || exit 1
+install -m644 ops/postperch-backup.* /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now postperch-backup.timer
+ops/release
+ops/site'

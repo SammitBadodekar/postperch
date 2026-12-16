@@ -1,0 +1,6 @@
+[Unit]
+Description=Back up PostPerch to R2
+After=docker.service network-online.target
+[Service]
+Type=oneshot
+ExecStart=/opt/postperch/ops/backup

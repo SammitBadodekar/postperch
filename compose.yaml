@@ -1,0 +1,42 @@
+name: postperch
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postperch
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      APP_PASSWORD: ${APP_PASSWORD:?required}
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postperch", "-d", "postperch"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  red: &api
+    env_file: auth.env
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://postperch:${APP_PASSWORD:?required}@db:5432/postperch
+    healthcheck:
+      test: ["CMD", "bun", "-e", "if (!(await fetch('http://127.0.0.1:3000/health')).ok) process.exit(1)"]
+      interval: 30s
+      start_interval: 2s
+      start_period: 15s
+      timeout: 5s
+  blue:
+    <<: *api
+  router:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:4200:80"]
+    volumes:
+      - ./live:/etc/nginx/conf.d:ro
+volumes:
+  data:
