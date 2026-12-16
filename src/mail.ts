@@ -117,6 +117,21 @@ export async function mail(
           [owner],
         );
         if (n.rows.length >= (pro ? 25 : 3)) fail(409, "Inbox limit reached");
+        if (
+          (
+            await db.query("select 1 from retired_address where digest=$1", [
+              hash(name + "@" + domain),
+            ])
+          ).rowCount
+        )
+          fail(409, "Address unavailable");
+        const recent = await db.query(
+          "select count(*)::int n from inbox_creation where owner=$1 and created>now()-interval '1 day'",
+          [owner],
+        );
+        if (recent.rows[0].n >= (pro ? 50 : 10))
+          fail(429, "Daily inbox creation limit reached");
+        await db.query("insert into inbox_creation(owner) values($1)", [owner]);
         return (
           await db.query(
             "insert into inbox(owner,address) values($1,$2) returning id,address,created",

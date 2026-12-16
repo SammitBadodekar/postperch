@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+cd /opt/postperch
+issues=""
+curl -fsS --max-time 12 https://postperch.xyz/health >/dev/null || issues+=" site"
+# The first successful SQS long poll can take 20 seconds after a slot switch.
+docker compose exec -T worker bun -e '
+  const f=Bun.file("/tmp/queue-alive");
+  for(let i=0;i<25 && !(await f.exists());i++)await Bun.sleep(1000);
+  if(!(await f.exists())||Date.now()-f.lastModified>180000)process.exit(1)
+' </dev/null >/dev/null 2>&1 || issues+=" queue"
+if [[ $(systemctl show postperch-backup.service -p Result --value) != success ]] ||
+   ! systemctl is-active --quiet postperch-backup.timer ||
+   ! find live -name backup-ok -mmin -1560 | grep -q .; then
+  issues+=" backup"
+fi
+if [[ -z $issues ]]; then
+  rm -f live/alarmed live/pending
+  exit 0
+fi
+echo "Check failed:$issues" >&2
+if [[ $(cat live/pending 2>/dev/null || true) != "$issues" ]]; then
+  echo "$issues" >live/pending
+elif [[ $(cat live/alarmed 2>/dev/null || true) != "$issues" ]]; then
+  docker compose run --rm --no-deps -T -e "INCIDENT=$issues" worker bun src/alert.ts </dev/null
+  echo "$issues" >live/alarmed
+fi
+exit 1

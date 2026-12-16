@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/r2"
+stamp=${1:-$(date -u +%F)}
+[[ $stamp =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]{6})?$ ]] || exit 2
+name=pp-restore-$(openssl rand -hex 6)
+ssh kvm4 "docker run --rm -d --network none --name $name --tmpfs /var/lib/postgresql/data:rw,size=512m -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17-alpine" >/dev/null
+trap 'ssh kvm4 "docker stop $name" >/dev/null' EXIT
+ssh kvm4 "for i in {1..30}; do docker exec $name pg_isready -h 127.0.0.1 -U postgres && exit 0; sleep 1; done; exit 1"
+npx --offline wrangler r2 object get postperch-backups/daily/$stamp.dump.gz --remote --pipe | gzip -dc | ssh kvm4 "docker exec -i $name psql -Xq -v ON_ERROR_STOP=1 -U postgres" >/dev/null
+ssh kvm4 "docker exec $name psql -XAt -U postgres -c 'select 1 from inbox join workspace using(owner) join message using(owner) limit 0;'"
+echo "Restored backup and checked mailbox schema in isolated Postgres"

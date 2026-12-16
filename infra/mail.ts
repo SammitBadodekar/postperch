@@ -101,7 +101,13 @@ const rule = new aws.ses.ReceiptRule(
     ruleSetName: set.ruleSetName,
     enabled: true,
     scanEnabled: true,
-    recipients: ["mail.postperch.xyz", ...custom],
+    recipients: [
+      "mail.postperch.xyz",
+      ...["support", "abuse", "privacy", "security"].map(
+        (role) => role + "@postperch.xyz",
+      ),
+      ...custom,
+    ],
     s3Actions: [
       {
         position: 1,

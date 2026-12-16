@@ -51,3 +51,7 @@ create table if not exists domain_claim (
  verified_at timestamptz, enabled boolean not null default false
 );
 create unique index if not exists domain_verified on domain_claim(domain) where verified_at is not null;
+create table if not exists support_delivery(digest text primary key, created timestamptz default now());
+create table if not exists retired_address(digest text primary key);
+create table if not exists inbox_creation(owner text references workspace on delete cascade, created timestamptz default now());
+create index if not exists inbox_creation_by_owner on inbox_creation(owner,created);

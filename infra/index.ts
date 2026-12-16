@@ -56,6 +56,18 @@ if (dnsIds) {
     apiToken: cfg.requireSecret("dnsToken"),
   });
   new cf.DnsRecord(
+    "support-mx",
+    {
+      zoneId,
+      name: domain,
+      type: "MX",
+      ttl: 300,
+      priority: 10,
+      content: "inbound-smtp.ap-south-1.amazonaws.com",
+    },
+    { provider: dns, dependsOn: [active] },
+  );
+  new cf.DnsRecord(
     "mail-mx",
     {
       zoneId,
@@ -157,6 +169,9 @@ new command.local.Command(
         "ops/site",
         "ops/release",
         "ops/postperch.caddy",
+        "ops/check",
+        "ops/postperch-check.service",
+        "ops/postperch-check.timer",
         "ops/backup",
         "ops/postperch-backup.service",
         "ops/postperch-backup.timer",

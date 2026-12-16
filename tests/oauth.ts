@@ -70,12 +70,14 @@ assert.equal((await fetch(login)).status, 200);
 assert.equal((await fetch(login + "&state=changed")).status, 400);
 assert.match(await (await fetch(base + "/llms.txt")).text(), /list_inboxes/);
 let link = "";
+const forwarded: any[] = [];
 const ses = Bun.serve({
   hostname: "127.0.0.1",
   port: 39173,
   async fetch(r) {
     const message = await r.json();
-    link = message.Content.Simple.Body.Text.Data.split("\n")[1];
+    if (message.ReplyToAddresses) forwarded.push(message);
+    else link = message.Content.Simple.Body.Text.Data.split("\n")[1];
     return Response.json({ MessageId: "mock" });
   },
 });
@@ -87,6 +89,24 @@ const magic = await fetch(
   ),
 );
 assert.equal(magic.status, 200);
+const { forwardSupport } = await import("../src/support");
+process.env.SUPPORT_DESTINATION = "operator@example.test";
+const sample = Buffer.from(
+  "From: Sender <sender@example.org>\r\nSubject: Sample\r\n\r\nTest request",
+);
+await forwardSupport(sample, ["agent@127.0.0.1"], "unrelated");
+assert.equal(forwarded.length, 0);
+for (const role of ["support", "privacy", "security", "abuse"]) {
+  for (let i = 0; i < 2; i++)
+    await forwardSupport(sample, [role + "@127.0.0.1"], role);
+}
+assert.equal(forwarded.length, 4);
+for (const msg of forwarded) {
+  assert.deepEqual(msg.Destination.ToAddresses, ["operator@example.test"]);
+  assert.deepEqual(msg.ReplyToAddresses, ["sender@example.org"]);
+  assert.match(msg.Content.Simple.Body.Text.Data, /Test request/);
+}
+console.log("PASS support routing, private destination, duplicate suppression");
 ses.stop();
 assert.equal(new URL(link).origin, base);
 const verified = await fetch(link, { redirect: "manual" });
@@ -285,5 +305,81 @@ credentials.access_token = tokens.access_token;
 assert.match(await (await call("list_inboxes")).text(), /another-agent/);
 console.log(
   "PASS official MCP client discovery, loopback registration and inbox selection",
+);
+const homepage = await (await fetch(base)).text();
+const map = await (await fetch(base + "/sitemap.xml")).text();
+for (const path of [
+  "terms",
+  "privacy",
+  "acceptable-use",
+  "refund",
+  "security",
+  "contact",
+]) {
+  assert.ok(homepage.includes('href="/' + path + '"'));
+  assert.ok(map.includes(base + "/" + path));
+  assert.equal((await fetch(base + "/" + path)).status, 200);
+}
+const manage = (body: any, h: any = headers) =>
+  fetch(base + "/v1/account/manage", post(body, h));
+assert.equal(
+  (
+    await manage(
+      { action: "export" },
+      { origin: base, authorization: "Bearer " + tokens.access_token },
+    )
+  ).status,
+  401,
+);
+assert.equal(
+  (
+    await manage(
+      { action: "export" },
+      { cookie, origin: "https://example.org" },
+    )
+  ).status,
+  403,
+);
+const exported = await manage({ action: "export" });
+assert.equal(exported.status, 200);
+const lines = (await exported.text())
+  .trim()
+  .split("\n")
+  .map((line) => JSON.parse(line));
+assert.equal(lines[0].email, "agent@example.test");
+assert.ok(lines.some((row) => row.body?.includes("482916")));
+assert.equal((await manage({ action: "delete" })).status, 400);
+await pool.query(
+  "update workspace set pro_until=now()+interval '1 day' where owner=(select owner from inbox where id=$1)",
+  [other.id],
+);
+assert.equal(
+  (await manage({ action: "delete", confirm: "DELETE" })).status,
+  409,
+);
+await pool.query(
+  "update workspace set pro_until=null where owner=(select owner from inbox where id=$1)",
+  [other.id],
+);
+assert.equal(
+  (await manage({ action: "delete", confirm: "DELETE" })).status,
+  200,
+);
+assert.equal((await fetch(base + "/v1/account", { headers })).status, 401);
+assert.ok([401, 403].includes((await call("list_inboxes")).status));
+assert.equal(
+  (await pool.query("select 1 from inbox where id=$1", [other.id])).rowCount,
+  0,
+);
+assert.equal(
+  (
+    await pool.query("select 1 from retired_address where digest=$1", [
+      createHash("sha256").update(other.address).digest("hex"),
+    ])
+  ).rowCount,
+  1,
+);
+console.log(
+  "PASS public policies, export, billing guard, deletion, revoked session and address reservation",
 );
 await pool.end();

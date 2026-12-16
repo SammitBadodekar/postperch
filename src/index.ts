@@ -1,3 +1,5 @@
+import { policy, sitemap } from "./policies";
+import { manageAccount } from "./account";
 import { origin, mailDomain } from "./config";
 import {
   authRequest,
@@ -38,6 +40,7 @@ async function route(request: Request) {
     )
       return await oauthMcp(request);
     const a = await identify(request);
+    if (p === "/v1/account/manage") return await manageAccount(a, request);
     if (p === "/mcp") {
       if (a.session) fail(401, "Bearer key required");
       return await mcp(a, request);
@@ -94,6 +97,20 @@ new Elysia({ serve: { idleTimeout: 150, maxRequestBodySize: 1024 * 1024 } })
   .get("/.well-known/oauth-protected-resource", ({ request }) =>
     auth.handler(request),
   )
+  .get(
+    "/robots.txt",
+    () =>
+      "User-agent: *\nAllow: /\nDisallow: /app\nDisallow: /connect/\nDisallow: /api/\nDisallow: /v1/\nSitemap: " +
+      origin +
+      "/sitemap.xml\n",
+  )
+  .get(
+    "/sitemap.xml",
+    () =>
+      new Response(sitemap, { headers: { "Content-Type": "application/xml" } }),
+  )
+  .get("/tos", () => Response.redirect(origin + "/terms", 301))
+  .get("/:page", ({ params }) => policy(params.page))
   .get("/llms.txt", () => agentGuide)
   .get("/llm.txt", () => agentGuide)
   .get("/.well-known/mcp.json", () => ({

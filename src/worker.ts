@@ -1,3 +1,4 @@
+import { forwardSupport } from "./support";
 import { region, topicArn, rawBucket, queueUrl } from "./config";
 import { verify, defaultDomain } from "./domains";
 import PostalMime from "postal-mime";
@@ -126,8 +127,11 @@ async function consume(body: string) {
     if (obj.Body && "destroy" in obj.Body) obj.Body.destroy();
     return;
   }
+  const raw = await obj.Body.transformToByteArray();
+  if (receipt.spamVerdict?.status !== "FAIL")
+    await forwardSupport(raw, receipt.recipients, mail.messageId);
   await ingest(
-    await obj.Body.transformToByteArray(),
+    raw,
     receipt.recipients,
     mail.messageId,
     new Date(mail.timestamp),
@@ -151,6 +155,12 @@ export async function work() {
             [d.owner],
           );
       }
+      await pool.query(
+        "delete from support_delivery where created<now()-interval '14 days'",
+      );
+      await pool.query(
+        "delete from inbox_creation where created<now()-interval '1 day'",
+      );
       await pool.query("delete from listener where expires<now()");
       await pool.query(
         "delete from usage where day < date_trunc('month',now())-interval '1 month'",
@@ -177,6 +187,7 @@ export async function work() {
           VisibilityTimeout: 45,
         }),
       );
+      await Bun.write("/tmp/queue-alive", "ok");
       for (const m of result.Messages ?? []) {
         try {
           await consume(m.Body!);

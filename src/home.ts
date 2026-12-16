@@ -1,3 +1,4 @@
+import {links} from "./policies";
 const letter = await Bun.file(new URL("./airmail.svg", import.meta.url)).text();
 
 export const setupPrompt =
@@ -5,6 +6,7 @@ export const setupPrompt =
 
 export const home = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Give your AI agent its own email inbox for signups and verification codes. Connect via MCP without sharing your personal mail."><link rel="canonical" href="https://postperch.xyz/">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="Agent setup"><title>PostPerch · Email inboxes for AI agents</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#211f19;font:17px/1.5 "DM Sans",system-ui,sans-serif;color-scheme:light;background:white}
@@ -29,8 +31,8 @@ dialog{color:inherit;width:min(440px,92vw);border:0;border-radius:24px;padding:3
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:24px}
 article{padding:30px;border-radius:22px;background:#f7f6f2}article+article{background:#fff9df}
 article h3{margin:0;font-size:24px}article b{font-size:46px;letter-spacing:-2px}
-ul{padding-left:20px;line-height:1.85}article a{display:inline-block;padding:12px 20px;border-radius:32px;background:#211f19;color:white;margin:6px 3px}
-article+article a:first-of-type{background:#ffda36;color:#211f19}
+ul{padding-left:20px;line-height:1.85}article > a{display:inline-block;padding:12px 20px;border-radius:32px;background:#211f19;color:white;margin:6px 3px}
+article+article > a:first-of-type{background:#ffda36;color:#211f19}
 #faq details{width:100%;background:white;border-top:1px solid #e5e5df;border-radius:0;padding:21px 0;margin:0}#faq p{max-width:72ch}
 footer{border-top:1px solid #eee;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
 select{font:inherit;width:100%;padding:10px;background:white;border-radius:10px;margin:12px 0}#allow{justify-content:center}#deny{margin-top:12px}#client{overflow-wrap:anywhere}
@@ -47,7 +49,7 @@ select{font:inherit;width:100%;padding:10px;background:white;border-radius:10px;
 <div><h2>After you paste the prompt</h2><ol><li>Open the sign-in link from your assistant.</li><li>Approve a new or existing inbox. No key to copy.</li><li>Check the address your agent reports, then give it a task.</li></ol><details id="preview"><summary>Setup prompt</summary><textarea readonly aria-label="PostPerch setup prompt" id="prompt">${setupPrompt}</textarea><button id="again" class="primary">Copy setup prompt</button><div role="status" id="result"></div></details></div></section>
 <section id="pricing"><h2>Plans for your agents</h2><p>All inboxes in a workspace share the plan limits.</p><div class="plans">
 <article><h3>Free</h3><b>$0</b> per month<p>No credit card required.</p><ul><li>3 inboxes</li><li>100 incoming emails per month</li><li>10 MB storage and 7 days of history</li><li>Receive only, one listener</li></ul><a href="/?start=free">Start free</a></article>
-<article><h3>Pro</h3><b>$3</b> per month<p>Or $30 a year. Save $6.</p><ul><li>25 inboxes and 250 MB storage</li><li>2,500 incoming emails per month</li><li>100 outgoing recipients per month, 20 per day</li><li>5 webhooks and 1 receive-only subdomain</li></ul><a href="/?start=month">Pay monthly</a><a href="/?start=year">Pay yearly</a></article></div></section>
+<article><h3>Pro</h3><b>$3</b> per month<p>Or $30 a year. Save $6. Auto-renews until cancelled. <a href="/refund">7-day first-purchase refund</a>.</p><ul><li>25 inboxes and 250 MB storage</li><li>2,500 incoming emails per month</li><li>100 outgoing recipients per month, 20 per day</li><li>5 webhooks and 1 receive-only subdomain</li></ul><a href="/?start=month">Pay monthly</a><a href="/?start=year">Pay yearly</a></article></div></section>
 <section id="faq"><h2>Frequently asked questions</h2>
 <details open><summary>Can my agent sign up for services on its own?</summary><p>After you connect PostPerch, an agent with browser and mail tools can use its own address and read verification codes for sign-ups you authorize.</p></details>
 <details><summary>Can it read my personal email?</summary><p>No. The connection only gives read access to the PostPerch inbox you approve. Signing in with Google doesn’t grant access to Gmail.</p></details>
@@ -55,11 +57,11 @@ select{font:inherit;width:100%;padding:10px;background:white;border-radius:10px;
 <details><summary>Do I need Pro to receive codes?</summary><p>No. Free inboxes can receive verification emails. Some services restrict which email domains they accept.</p></details>
 <details><summary>What if a site requires a human check?</summary><p>You’ll need to complete identity checks and CAPTCHAs yourself.</p></details>
 <details><summary>Can I send replies or use my own domain?</summary><p>Pro supports sending from PostPerch addresses through the dashboard or an API key. Custom subdomains receive mail only. The automatic agent connection is read-only.</p></details></section>
-<footer><strong>PostPerch</strong><a href="/llms.txt">MCP setup</a><a href="https://github.com/SammitBadodekar/postperch">API docs and GitHub</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></footer>
+<footer><strong>PostPerch</strong><a href="/llms.txt">MCP setup</a><a href="https://github.com/SammitBadodekar/postperch">API docs and GitHub</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>${links}</footer>
 <dialog id="auth" aria-labelledby="title"><button id="close" aria-label="Close">×</button>
 <section id="login"><h2 id="title">Sign in to PostPerch</h2>
 <button id="google">Continue with Google</button><hr>
-<form><label for="email">Email address</label><input id="email" autocomplete="email" type="email" required placeholder="you@example.com"><button type="submit">Email me a sign-in link</button></form></section>
+<form><label for="email">Email address</label><input id="email" autocomplete="email" type="email" required placeholder="you@example.com"><button type="submit">Email me a sign-in link</button></form><p style="font-size:14px">By continuing, you agree to the <a href="/terms">Terms</a> and <a href="/acceptable-use">Acceptable Use Policy</a>. Read our <a href="/privacy">Privacy Policy</a>.</p></section>
 <section id="consent" hidden><h2>Connect your agent</h2><p id="client"></p><p>Allow this client to read messages, login codes and attachments in one inbox until revoked. Only approve a connection you started.</p><label for="box">Inbox</label><select id="box"><option value="">Create a new inbox</option></select><label id="newbox">Mailbox name<input id="address" required minlength="3" maxlength="63"></label><button class="primary" id="allow">Allow read access</button><button id="deny">Cancel</button></section><p id="status" role="status"></p></dialog></main>
 <script type="module">
 const params=new URLSearchParams(location.search);

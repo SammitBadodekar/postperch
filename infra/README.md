@@ -86,3 +86,15 @@ ssh kvm4 'cd /opt/postperch && docker compose exec -T db psql -U postperch -d pp
 ```
 
 Verify the restored data before planning any cutover. The current single-request Worker upload needs monitoring as compressed dumps grow.
+
+## Production checks
+
+Set SUPPORT_DESTINATION in the root-only auth.env on the PostPerch host. The support, privacy, security and abuse aliases forward plain text to that address. Verify the sender independently before acting on a request. Never ask for passwords, API keys or login codes. Attachments are omitted.
+
+The postperch-check timer checks the public health endpoint, worker queue heartbeat and backup freshness every five minutes. Two matching failed checks cause an SES alert. Inspect the postperch-check and postperch-backup systemd journals for failures. This monitor runs on the same VPS and cannot report total host loss or loss of outbound connectivity.
+
+From the repository root, run `ops/restore-check YYYY-MM-DD` with Wrangler R2 read access and SSH access to kvm4. This streams the selected dump into a temporary network-isolated PostgreSQL container and checks the mailbox schema. For a supplemental snapshot use YYYY-MM-DD-HHMMSS in UTC. The temporary database uses a 512 MiB memory filesystem. Increase capacity before restoring larger databases. No production database is overwritten.
+
+## Customer requests
+
+Confirm account ownership before acting. First paid purchases have a seven-calendar-day refund window. Check order details in Dodo Payments, process eligible refunds there and verify that renewal stops and access is reconciled. A refund alone may leave a subscription active. For immediate closure of a paid account, resolve billing first. Do not request or accept account secrets in email. Retain only correspondence needed to resolve the request.
