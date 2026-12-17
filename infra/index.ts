@@ -55,6 +55,19 @@ if (dnsIds) {
   const dns = new cf.Provider("postperch-dns", {
     apiToken: cfg.requireSecret("dnsToken"),
   });
+  const verification = cfg.get("googleVerification");
+  if (verification)
+    new cf.DnsRecord(
+      "google-ownership",
+      {
+        zoneId,
+        name: domain,
+        type: "TXT",
+        ttl: 300,
+        content: JSON.stringify(verification),
+      },
+      { provider: dns },
+    );
   new cf.DnsRecord(
     "support-mx",
     {

@@ -1,0 +1,21 @@
+#!/bin/bash
+# Update only PostPerch's OAuth pair. Keep all other host credentials intact.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+infisical export --projectId=cd1c33f1-0975-4865-8755-77b115889c35 --env=prod --format=json --silent |
+python3 -c 'import json,sys,re
+d={s["key"]:s["value"] for s in json.load(sys.stdin)}
+client=d["POSTPERCH_GOOGLE_CLIENT_ID"]
+secret=d["POSTPERCH_GOOGLE_CLIENT_SECRET"]
+if not re.fullmatch(r"1030092687847-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com",client) or not re.fullmatch(r"GOCSPX-[a-zA-Z0-9_-]+",secret):
+    raise SystemExit("Expected the PostPerch web client")
+print("GOOGLE_CLIENT_ID="+client+"\nGOOGLE_CLIENT_SECRET="+secret)' |
+ssh kvm4 'set -eu
+cd /opt/postperch
+umask 077
+tmp=$(mktemp ./auth.env.XXXXXX)
+trap "rm -f $tmp" EXIT
+grep -vE "^GOOGLE_CLIENT_(ID|SECRET)=" auth.env >"$tmp"
+cat >>"$tmp"
+test "$(grep -c ^GOOGLE_CLIENT_ "$tmp")" = 2
+mv "$tmp" auth.env'

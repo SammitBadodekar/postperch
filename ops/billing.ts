@@ -11,6 +11,28 @@ const values: Record<string, string> = {
   DODO_PAYMENTS_ENVIRONMENT: environment,
 };
 try {
+  const url = "https://postperch.xyz";
+  const brand =
+    (await client.brands.list()).items.find((b) => b.name === "PostPerch") ??
+    (await client.brands.create({
+      name: "PostPerch",
+      url,
+      statement_descriptor: "POSTPERCH",
+      support_email: "support@postperch.xyz",
+      description:
+        "Email inboxes for AI agents with user-approved access through MCP.",
+    }));
+  if (
+    !brand.enabled ||
+    brand.verification_status !== "Success" ||
+    brand.url?.replace(/\/$/, "") !== url
+  )
+    throw new Error("PostPerch brand unavailable");
+  await client.brands.policies.update(brand.brand_id, {
+    terms_of_service: url + "/terms",
+    privacy_policy: url + "/privacy",
+    refund_policy: url + "/refund",
+  });
   const list = (await client.products.list({ page_size: 100 })).items;
   for (const interval of ["Month", "Year"] as const) {
     const name =
@@ -19,6 +41,7 @@ try {
       list.find((x) => x.name === name) ??
       (await client.products.create({
         name,
+        brand_id: brand.brand_id,
         tax_category: "saas",
         price: {
           type: "recurring_price",
@@ -31,6 +54,17 @@ try {
           subscription_period_count: 20,
         },
       }));
+    const current = await client.products.retrieve(product.product_id);
+    if (current.brand_id !== brand.brand_id) {
+      await client.products.update(product.product_id, {
+        brand_id: brand.brand_id,
+      });
+      if (
+        (await client.products.retrieve(product.product_id)).brand_id !==
+        brand.brand_id
+      )
+        throw new Error("Product brand mismatch");
+    }
     values["DODO_" + interval.toUpperCase()] = product.product_id;
     console.log(environment, name, product.product_id);
   }
@@ -48,11 +82,11 @@ try {
     }
     process.exit(0);
   }
-  const url = "https://postperch.xyz/billing/event";
+  const webhookUrl = url + "/billing/event";
   const hook =
-    (await client.webhooks.list()).data.find((h) => h.url === url) ??
+    (await client.webhooks.list()).data.find((h) => h.url === webhookUrl) ??
     (await client.webhooks.create({
-      url,
+      url: webhookUrl,
       description: "PostPerch subscriptions",
       filter_types: [
         "subscription.active",
