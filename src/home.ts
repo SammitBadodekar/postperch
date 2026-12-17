@@ -36,6 +36,11 @@ nav a:hover,footer a:hover{text-decoration:underline}
 h1{font-size:clamp(50px,6vw,79px)}
 .hero p,.demo p{color:var(--muted);max-width:47ch;font-size:clamp(16px,1.5vw,19px);margin:28px 0 0}
 #setup{scroll-margin:30px;font-size:16px}
+#clients{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+#clients button{background:transparent;border-color:transparent;padding:6px 11px;font-size:14px;font-weight:400}
+#clients button:hover{background:var(--soft)}
+#clients button[aria-pressed=true]{background:var(--ink);color:white}
+#install{white-space:nowrap}
 .prompt{border:1px solid;border-radius:6px;padding:10px 10px 10px 23px;background:white;margin:14px 0 15px;gap:18px;font-size:18px}
 .prompt:before{content:">";font-weight:bold}
 #prompt{flex:1;overflow-wrap:anywhere;user-select:all}
@@ -84,7 +89,8 @@ header{height:73px}nav a{display:none}
 h1{font-size:clamp(38px,11vw,58px)}h2{font-size:30px}
 .hero p,.demo p{font-size:15px;margin-top:18px}
 .prompt{display:grid;grid-template-columns:auto 1fr;align-items:start;gap:10px;padding:12px;font-size:14px}
-#copy{grid-column:1/-1;padding:11px}
+#copy,#install{grid-column:1/-1;padding:11px}
+#clients button{padding:6px 8px;font-size:13px}
 #setup,#feedback,small{font-size:13px}
 .demo{display:block;margin-top:48px}.demo p{max-width:44ch}
 .log{margin-top:22px;width:100%}.log samp{font-size:14px;padding:12px}
@@ -98,9 +104,12 @@ summary{font-size:16px}
 <header><a class="brand" href="/"><img src="/assets/postbot.svg" alt="">PostPerch</a>
 <nav><a href="#setup">Setup</a><a href="#pricing">Plans</a><a href="#faq">FAQ</a><a href="https://github.com/SammitBadodekar/postperch#agent-integrations">Docs ↗</a><button id="signin">Sign in</button></nav></header>
 <section class="hero"><div><h1>An inbox for<br>your AI agent.</h1><p>Your agent can sign up, read verification codes and open login links without ever touching your personal email.</p></div><img src="/assets/mailbox.svg" width="416" height="320" style="height:auto" alt=""></section>
-<section id="setup"><strong>Paste this into your AI assistant</strong>
-<div class="prompt"><span id="prompt">${setupPrompt}</span><button id="copy" class="primary">Copy prompt</button></div>
-<div id="feedback"><span role="status" id="result">Automatic setup requires MCP with OAuth</span> / <a href="/llms.txt">Agent guide ↗</a> / <a href="/?start=agent">Set up in browser</a></div></section>
+<section id="setup"><strong>Connect your agent via MCP</strong>
+<div id="clients" role="group" aria-label="Setup method">
+<button aria-pressed="true">AI prompt</button><button aria-pressed="false">Codex</button><button aria-pressed="false">Claude Code</button><button aria-pressed="false">Cursor</button><button aria-pressed="false">VS Code</button><button aria-pressed="false">Gemini CLI</button><button aria-pressed="false">Other</button>
+</div>
+<div class="prompt"><span id="prompt">${setupPrompt}</span><a hidden id="install" class="button"></a><button id="copy" class="primary">Copy prompt</button></div>
+<div id="feedback"><span role="status" id="result">Paste this into an assistant that supports MCP and OAuth</span> / <a href="/llms.txt">Agent guide ↗</a> / <a href="/?start=agent">Set up in browser</a></div></section>
 <section class="demo"><div><h2>A signup, start to finish.</h2><p>Approve one inbox once. Your agent handles the next verification email on its own.</p></div>
 <div class="log"><div>~/postperch <span>example.log</span></div><samp><b>$ list_inboxes</b><br><span>nova@mail.postperch.xyz</span><br><b>$ wait</b><br><span>1 new message · Verify your email</span><br><b>$ read_message</b><br><mark>✓ Code received. Email verified.</mark></samp></div></section>
 <section id="pricing"><h2>Plans</h2><table><thead><tr><th scope="col"></th><th scope="col">Free<br><b>$0</b></th><th scope="col">Pro<br><b>$3</b>/mo<br><a href="/?start=year">or $30/year</a></th></tr></thead>
@@ -168,20 +177,47 @@ document.querySelector('form').onsubmit=e=>{
 el('signin').onclick=()=>el('auth').showModal();
 el('close').onclick=()=>el('auth').close();
 
-async function copyPrompt(){
-  const output=el('result');
-  const field=el('prompt');
-  el('result').textContent='';
+const endpoint='https://postperch.xyz/mcp';
+const methods={
+  'AI prompt':{value:el('prompt').textContent,hint:el('result').textContent},
+  'Codex':{command:'codex mcp add postperch --url ',hint:'Run in your terminal and approve one inbox in the browser. If needed, run codex mcp login postperch.'},
+  'Claude Code':{command:'claude mcp add --transport http --scope user postperch ',hint:'Run in your terminal for all projects. In Claude Code, open /mcp and authenticate PostPerch.'},
+  'Gemini CLI':{command:'gemini mcp add --transport http --scope user postperch ',hint:'Run in your terminal for all projects. In Gemini CLI, run /mcp auth postperch.'},
+  'Cursor':{link:'cursor://anysphere.cursor-deeplink/mcp/install?name=postperch&config='+encodeURIComponent(btoa(JSON.stringify({url:endpoint}))),hint:'Review the server in Cursor, install it and connect to approve an inbox.'},
+  'VS Code':{link:'vscode:mcp/install?'+encodeURIComponent(JSON.stringify({name:'postperch',type:'http',url:endpoint})),hint:'Review and install the server in VS Code. Start it and approve one inbox in the browser.'},
+  'Other':{hint:'Add this URL as a remote Streamable HTTP server with OAuth. Sign in and approve one inbox.'}
+};
+const buttons=el('clients').querySelectorAll('button');
+const field=el('prompt'),output=el('result'),install=el('install');
+for(const button of buttons)button.onclick=()=>{
+  const name=button.textContent;
+  const method=methods[name];
+  for(const item of buttons)item.setAttribute('aria-pressed',String(item===button));
+  field.textContent=method.value || (method.command || '')+endpoint;
+  install.hidden=!method.link;
+  if(method.link){
+    install.href=method.link;
+    install.textContent='Add to '+name+' ↗';
+  }else install.removeAttribute('href');
+  el('copy').textContent=method.value?'Copy prompt':method.command?'Copy command':'Copy URL';
+  el('copy').classList.toggle('primary',!method.link);
+  install.classList.toggle('primary',!!method.link);
+  output.textContent=method.hint;
+};
+el('copy').onclick=async()=>{
+  const selected=el('clients').querySelector('[aria-pressed=true]');
+  const method=methods[selected.textContent];
   try {
     await navigator.clipboard.writeText(field.textContent);
-    window.postperchSignal?.('setup_prompt_copied');output.textContent='Copied! Paste the prompt into your AI chat.';
+    if(method.value)window.postperchSignal?.('setup_prompt_copied');
+    if(selected.getAttribute('aria-pressed')==='true')output.textContent='Copied! '+method.hint;
   } catch {
+    if(selected.getAttribute('aria-pressed')!=='true')return;
     const range=document.createRange();range.selectNodeContents(field);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
-    el('result').textContent='Use your device’s Copy command on the selected prompt.';
+    output.textContent='Use your device’s Copy command on the selection.';
     field.scrollIntoView({block:'center'});
   }
-}
-el('copy').onclick=copyPrompt;
+};
 async function init(){
  const session=await (await fetch('/api/auth/get-session')).json();
  if(!connecting){

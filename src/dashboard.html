@@ -996,6 +996,11 @@
                 "primary",
               ),
             );
+          if (!boxes.length) {
+            const setup = el("p", "");
+            setup.append(link("Connect via MCP", "/#setup"));
+            empty.append(setup);
+          }
           $("#reader").append(empty);
           await list();
           if (selected) await read(selected);
@@ -1127,6 +1132,7 @@
               : "Pro sends signed message events to public HTTPS endpoints. Verify the signature before processing.",
           ),
         );
+        if (keys) card.append(link("Connect an agent via MCP", "/#setup"));
         actions.append(
           btn(
             keys ? "Create key" : "Add endpoint",

@@ -78,6 +78,45 @@ try {
     await page.evaluate(() => navigator.clipboard.readText()),
     "Set up your inbox using " + base + "/llms.txt and open signup for me.",
   );
+  const endpoint = base + "/mcp";
+  const selectClient = (name) =>
+    page.locator("#clients").getByRole("button", { name, exact: true }).click();
+  for (const [name, prefix] of Object.entries({
+    Codex: "codex mcp add postperch --url ",
+    "Claude Code": "claude mcp add --transport http --scope user postperch ",
+    "Gemini CLI": "gemini mcp add --transport http --scope user postperch ",
+    Cursor: "",
+    "VS Code": "",
+    Other: "",
+  })) {
+    await selectClient(name);
+    await click("#copy");
+    assert.equal(
+      await page.evaluate(() => navigator.clipboard.readText()),
+      prefix + endpoint,
+    );
+    const href = await page.locator("#install").getAttribute("href");
+    if (name === "Cursor") {
+      const url = new URL(href);
+      assert.equal(url.protocol, "cursor:");
+      assert.equal(url.searchParams.get("name"), "postperch");
+      assert.deepEqual(
+        JSON.parse(
+          Buffer.from(url.searchParams.get("config"), "base64").toString(),
+        ),
+        { url: endpoint },
+      );
+    } else if (name === "VS Code") {
+      assert.ok(href.startsWith("vscode:mcp/install?"));
+      assert.deepEqual(JSON.parse(decodeURIComponent(href.split("?")[1])), {
+        name: "postperch",
+        type: "http",
+        url: endpoint,
+      });
+    } else assert.equal(href, null);
+    for (const width of [320, 820, 1440]) await check(name, width);
+  }
+  await selectClient("AI prompt");
   await click("summary:first-of-type >> nth=0");
   await click('a[href="/?start=month"]');
   await page.waitForSelector("dialog[open]");
@@ -90,6 +129,7 @@ try {
   await page.getByRole("button", { name: "Inboxes", exact: true }).click();
   await page.waitForSelector("#reader");
   await check("empty", 1440);
+  await page.waitForSelector('#reader a[href="/#setup"]');
   await click("#reader button");
   await click("#logout");
   await page.waitForURL(base + "/");
@@ -100,7 +140,10 @@ try {
   await page.waitForSelector('#status:text("Check your email")');
   await page.goto(link);
   await page.waitForSelector("dialog[open] input[name=name]");
-  assert.match(await page.inputValue("input[name=name]"), /^agent-[a-f0-9-]{10}$/);
+  assert.match(
+    await page.inputValue("input[name=name]"),
+    /^agent-[a-f0-9-]{10}$/,
+  );
   assert.equal(page.url(), base + "/app");
   await page.fill("input[name=name]", "pixel-test");
   await click("#submit");
@@ -118,6 +161,8 @@ try {
   ]) {
     await page.getByRole("button", { name, exact: true }).click();
     await page.waitForSelector('#title:text("' + name + '")');
+    if (name === "Keys & connections")
+      await page.waitForSelector('a[href="/#setup"]');
     await check(name, 390);
   }
   await click("#logout");
