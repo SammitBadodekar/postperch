@@ -9,7 +9,7 @@ import {
   metadata,
   oauthMcp,
 } from "./connect";
-import { home as template } from "./home";
+import { home as template, setupPrompt } from "./home";
 import { auth, pool } from "./auth";
 import { Elysia } from "elysia";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -26,7 +26,26 @@ const home = template
 const db = drizzle(pool);
 const dashboard = (
   await Bun.file(new URL("./dashboard.html", import.meta.url)).text()
-).replaceAll("mail.postperch.xyz", mailDomain);
+)
+  .replaceAll("mail.postperch.xyz", mailDomain)
+  .replace("__SETUP__", setupPrompt.replace("https://postperch.xyz", origin));
+const assets = new Map([
+  ["stamp.svg", "./stamp.svg"],
+  ["mailbox.svg", "./mailbox.svg"],
+  ["terminal.css", "./terminal.css"],
+  [
+    "inter.woff2",
+    "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
+  ],
+  [
+    "mono.woff2",
+    "../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2",
+  ],
+  [
+    "bold.woff2",
+    "../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2",
+  ],
+]);
 async function route(request: Request) {
   const u = new URL(request.url),
     p = u.pathname;
@@ -85,6 +104,14 @@ async function route(request: Request) {
   }
 }
 new Elysia({ serve: { idleTimeout: 150, maxRequestBodySize: 1024 * 1024 } })
+  .get("/assets/:file", ({ params }) => {
+    const path = assets.get(params.file);
+    return path
+      ? new Response(Bun.file(new URL(path, import.meta.url)), {
+          headers: { "Cache-Control": "public, max-age=3600" },
+        })
+      : new Response(null, { status: 404 });
+  })
   .get("/.well-known/oauth-authorization-server/api/auth", ({ request }) =>
     metadata(request),
   )

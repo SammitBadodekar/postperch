@@ -1,0 +1,87 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+const base = "http://127.0.0.1:39172";
+assert.equal(process.env.POSTPERCH_ORIGIN, base);
+let link;
+const server = createServer(async (req, res) => {
+  let data = "";
+  for await (const part of req) data += part;
+  link = JSON.parse(data).Content.Simple.Body.Text.Data.split("\n")[1];
+  res.writeHead(200, { "content-type": "application/json" });
+  res.end("{}");
+});
+const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL });
+try {
+  server.listen(39173, "127.0.0.1");
+  const page = await browser.newPage({
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  page.setDefaultTimeout(5500);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("response", (r) => {
+    if (r.url().includes("/assets/") && !r.ok()) errors.push(r.url());
+  });
+  const click = (s) => page.locator(s).click();
+  const check = async (name, width) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      name + " overflow " + width,
+    );
+    if (process.env.SHOTS)
+      await page.screenshot({
+        path: process.env.SHOTS + "/" + name + width + ".png",
+      });
+  };
+  await page.goto(base);
+  for (const w of [1440, 820, 390, 320]) await check("landing", w);
+  await click("#copy");
+  await page.waitForSelector('#result:text("Copied!")');
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    "Use " + base + "/llms.txt to get yourself an inbox.",
+  );
+  await click("summary:first-of-type >> nth=0");
+  await click('a[href="/?start=month"]');
+  await page.waitForSelector("dialog[open]");
+  await page.fill("#email", "browser@example.test");
+  await click("form button");
+  await page.waitForSelector('#status:text("Check your email")');
+  assert.equal(new URL(link).origin, base);
+  await page.goto(link);
+  await page.waitForSelector('#title:text("Billing")');
+  await page.getByRole("button", { name: "Inboxes", exact: true }).click();
+  await page.waitForSelector("#reader");
+  await check("empty", 1440);
+  await click("#reader button");
+  await click("#actions button:last-child");
+  await page.fill("input[name=name]", "pixel-test");
+  await click("#submit");
+  await page.waitForSelector('#folders button:text("pixel-test")');
+  for (const w of [1440, 1024, 390, 320]) await check("inbox", w);
+  for (const name of [
+    "Keys & connections",
+    "Webhooks",
+    "Domains",
+    "Billing",
+    "Account",
+  ]) {
+    await page.getByRole("button", { name, exact: true }).click();
+    await page.waitForSelector('#title:text("' + name + '")');
+    await check(name, 390);
+  }
+  await click("#logout");
+  await page.waitForURL(base + "/");
+  assert.deepEqual(errors, []);
+  console.log(
+    "PASS browser onboarding, prompt copy, plan selection, inbox creation, dashboard tabs, responsive widths and logout",
+  );
+} finally {
+  server.close();
+  await browser.close();
+}

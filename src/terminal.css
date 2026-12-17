@@ -1,0 +1,135 @@
+@font-face {
+  font-family: Inter;
+  src: url(/assets/inter.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Plex;
+  src: url(/assets/mono.woff2);
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Plex;
+  src: url(/assets/bold.woff2);
+  font-weight: 600 800;
+  font-display: swap;
+}
+:root {
+  --ink: #20221e;
+  --yellow: #ffda36;
+  --muted: #5d625c;
+  --line: #cecec5;
+  --paper: #fffefa;
+  --soft: #f3f3ed;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    15px/1.55 Plex,
+    monospace;
+}
+a,
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+a {
+  text-underline-offset: 4px;
+}
+a:hover {
+  text-decoration-color: #cb9700;
+}
+:focus-visible {
+  outline: 3px solid #a66d00;
+  outline-offset: 3px;
+}
+h1,
+h2,
+h3,
+.brand,
+.empty b {
+  font:
+    600 42px/1.08 Inter,
+    sans-serif;
+  letter-spacing: -0.054em;
+  margin: 0;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 25px;
+  text-decoration: none;
+}
+.brand img {
+  width: 36px;
+  height: 30px;
+}
+button,
+.button,
+dialog,
+input,
+textarea,
+select {
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: white;
+  padding: 10px 15px;
+}
+button,
+.button {
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: center;
+}
+button:hover,
+.button:hover {
+  background: #fff4bb;
+}
+button.primary,
+.button.primary {
+  background: var(--yellow);
+  color: var(--ink);
+  border-color: transparent;
+}
+button.primary:hover,
+.button.primary:hover {
+  background: #efc317;
+}
+dialog {
+  color: inherit;
+  width: min(460px, 94vw);
+  padding: clamp(18px, 4vw, 34px);
+  border-color: var(--ink);
+}
+dialog::backdrop {
+  background: #20221e66;
+}
+dialog h2 {
+  font-size: 30px;
+  margin-bottom: 22px;
+}
+input,
+select,
+textarea {
+  width: 100%;
+  min-width: 0;
+  margin: 6px 0 14px;
+}
+hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 22px 0;
+}

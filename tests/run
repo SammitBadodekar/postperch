@@ -16,3 +16,4 @@ pid=$!
 for i in {1..40}; do if curl -fs localhost:39172/health >/dev/null; then break; fi; sleep .25; done
 bun tests/mail.ts
 bun tests/oauth.ts
+if [[ ${BROWSER_TEST:-0} == 1 ]]; then node tests/browser.mjs; fi
