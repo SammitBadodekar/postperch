@@ -1,3 +1,4 @@
+import { track, report } from "./telemetry";
 import { region, origin, site, identityArn } from "./config";
 import { betterAuth } from "better-auth";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -24,9 +25,28 @@ export const auth = betterAuth({
   baseURL: origin,
   secret: required("BETTER_AUTH_SECRET"),
   database: pool,
+  databaseHooks: {
+    user: {
+      create: {
+        after: async () => {
+          void track("signup_completed");
+        },
+      },
+    },
+    session: {
+      create: {
+        after: async () => {
+          void track("signin_completed");
+        },
+      },
+    },
+  },
   logger: {
     level: "error",
-    log: (level) => console.error("Authentication provider", level),
+    log: (level) => {
+      void report("authentication");
+      console.error("Authentication provider", level);
+    },
   },
   advanced: { ipAddress: { ipAddressHeaders: ["x-real-ip"] } },
   rateLimit: {

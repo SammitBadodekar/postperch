@@ -534,6 +534,7 @@
         }
       }
     </style>
+    <script defer src="/assets/signals.js"></script>
   </head>
   <body>
     <header>
@@ -985,6 +986,7 @@
                   await navigator.clipboard.writeText(
                     document.querySelector("meta[name=setup]").content,
                   );
+                  window.postperchSignal?.("setup_prompt_copied");
                   toast("Paste the prompt into your AI assistant.");
                 },
                 "primary",

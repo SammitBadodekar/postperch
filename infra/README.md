@@ -98,3 +98,13 @@ From the repository root, run `ops/restore-check YYYY-MM-DD` with Wrangler R2 re
 ## Customer requests
 
 Confirm account ownership before acting. First paid purchases have a seven-calendar-day refund window. Check order details in Dodo Payments, process eligible refunds there and verify that renewal stops and access is reconciled. A refund alone may leave a subscription active. For immediate closure of a paid account, resolve billing first. Do not request or accept account secrets in email. Retain only correspondence needed to resolve the request.
+
+## Product analytics and errors
+
+Both services are optional. Set SENTRY_DSN and POSTHOG_PROJECT_TOKEN in the host's root-only auth.env and roll out both API and worker containers when changing them. Use the PostPerch project token for PostHog US ingestion. Never use personal API keys. Missing configuration disables that provider.
+
+PostHog records counts of views, setup actions, authentication, inbox creation, MCP activity and billing transitions. Each event has an independent random ID. Use total event counts, since distinct IDs do not represent unique users. Browser events are untrusted and must never drive access or payment decisions.
+
+Sentry groups errors by component and code location. The application strips exception messages and excludes request payloads, cookies, addresses, credentials, and mail. Repeated reports from the same component are suppressed for 30 seconds per process. Delivery is best effort, with a three-second timeout and a bound on concurrent requests. Check service logs for telemetry rejection or timeout warnings.
+
+Run `CHROME_CHANNEL=chrome BROWSER_TEST=1 bun run test` with Chrome installed to verify the browser signals along with payload filtering and provider failure tests. The tests use isolated storage and mock outbound telemetry.

@@ -1,3 +1,4 @@
+import { track, report, browserSignal } from "./telemetry";
 import { policy, sitemap } from "./policies";
 import { manageAccount } from "./account";
 import { origin, mailDomain } from "./config";
@@ -30,6 +31,7 @@ const dashboard = (
   .replaceAll("mail.postperch.xyz", mailDomain)
   .replace("__SETUP__", setupPrompt.replace("https://postperch.xyz", origin));
 const assets = new Map([
+  ["signals.js", "./signals.js"],
   ["stamp.svg", "./postbot.svg"],
   ["postbot.svg", "./postbot.svg"],
   ["favicon.svg", "./favicon.svg"],
@@ -89,6 +91,8 @@ async function route(request: Request) {
       path === "billing" && request.method === "POST" && a.session
         ? await checkout(a.owner, data.plan)
         : await mail(a, request.method, path, data);
+    if (request.method === "POST" && path === "inboxes")
+      void track("inbox_created");
     return result instanceof Response
       ? result
       : Response.json(result, {
@@ -101,11 +105,24 @@ async function route(request: Request) {
       return Response.json({ error: "Check request fields" }, { status: 400 });
     if (e.code === "23505")
       return Response.json({ error: "Already taken" }, { status: 409 });
+    void report(
+      p.startsWith("/billing/") || p === "/v1/billing"
+        ? "billing"
+        : p === "/mcp" || p.startsWith("/connect/")
+          ? "mcp"
+          : "mail_api",
+      e,
+    );
     console.error("Request failed", e.name, e.code);
     return Response.json({ error: "Service unavailable" }, { status: 503 });
   }
 }
 new Elysia({ serve: { idleTimeout: 150, maxRequestBodySize: 1024 * 1024 } })
+  .onError(({ code, error }) => {
+    if (code === "INTERNAL_SERVER_ERROR" || code === "UNKNOWN")
+      void report("http", error);
+  })
+  .post("/signals", ({ request }) => browserSignal(request), { parse: "none" })
   .get("/assets/:file", ({ params }) => {
     const path = assets.get(params.file);
     return path
@@ -195,7 +212,8 @@ new Elysia({ serve: { idleTimeout: 150, maxRequestBodySize: 1024 * 1024 } })
     try {
       await db.execute("select 1");
       return { status: "ok" };
-    } catch {
+    } catch (e) {
+      void report("health", e);
       return status(503, { status: "database unavailable" });
     }
   })

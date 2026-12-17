@@ -1,3 +1,4 @@
+import { track } from "./telemetry";
 import { origin } from "./config";
 import Dodo from "dodopayments";
 import { Webhook } from "standardwebhooks";
@@ -26,7 +27,7 @@ export async function billingEvent(req: Request) {
   if (!s.subscription_id || !s.customer?.customer_id || !e.timestamp)
     fail(400, "Incomplete event");
   const until = s.status === "active" ? new Date(s.next_billing_date) : null;
-  await pool.query(
+  const saved = await pool.query(
     `update workspace set customer=$2,subscription=$3,billing_at=$4,pro_until=$5
  where owner=$1 and (billing_at is null or billing_at<$4)
  and (subscription is null or subscription=$3 or (coalesce(pro_until,now())<=now() and $5::timestamptz is not null))`,
@@ -38,6 +39,12 @@ export async function billingEvent(req: Request) {
       until,
     ],
   );
+  if (saved.rowCount) {
+    if (e.type === "subscription.active") void track("subscription_activated");
+    if (e.type === "subscription.renewed") void track("subscription_renewed");
+    if (e.type === "subscription.cancelled")
+      void track("subscription_cancelled");
+  }
   return { ok: true };
 }
 export async function checkout(owner: string, plan: string) {
@@ -57,6 +64,7 @@ export async function checkout(owner: string, plan: string) {
     await d.subscriptions.update(w.subscription, {
       cancel_at_next_billing_date: true,
     });
+    void track("cancellation_requested");
     return { ok: true };
   }
   if (w.pro) fail(409, "Already subscribed");
@@ -70,5 +78,6 @@ export async function checkout(owner: string, plan: string) {
     metadata: { postperch: owner },
     return_url: origin + "/",
   });
+  if (result.checkout_url) void track("checkout_started");
   return { url: result.checkout_url };
 }

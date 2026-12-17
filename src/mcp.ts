@@ -1,3 +1,4 @@
+import { track, report } from "./telemetry";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
@@ -27,12 +28,16 @@ export async function mcp(a: Actor, request: Request, readOnly = false) {
       return;
     server.registerTool(name, { description, inputSchema }, async (b) => {
       try {
+        const value = await fn(b);
+        if (name === "list_inboxes") void track("mcp_inboxes_listed");
+        if (name === "read_message") void track("mcp_message_read");
+        if (name === "create_inbox") void track("inbox_created");
         return {
-          content: [
-            { type: "text" as const, text: JSON.stringify(await fn(b)) },
-          ],
+          content: [{ type: "text" as const, text: JSON.stringify(value) }],
         };
       } catch (e) {
+        if (!(e instanceof Problem) && !(e instanceof z.ZodError))
+          void report("mcp", e);
         return {
           isError: true,
           content: [

@@ -1,3 +1,4 @@
+import { track } from "./telemetry";
 import { requireMcpAuth } from "@better-auth/mcp";
 import {
   oauthProviderAuthServerMetadata,
@@ -136,6 +137,10 @@ export async function approve(request: Request) {
       }),
     );
     issued = !!result.url && new URL(result.url).searchParams.has("code");
+    if (issued && accept) {
+      void track("mcp_connected");
+      if (!inbox) void track("inbox_created");
+    } else if (!accept) void track("mcp_denied");
     return Response.json(result, { headers: { "cache-control": "no-store" } });
   } finally {
     if (accept && !issued)

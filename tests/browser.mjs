@@ -19,6 +19,10 @@ try {
   });
   page.setDefaultTimeout(5500);
   const errors = [];
+  const signals = [];
+  page.on("request", (r) => {
+    if (r.url() === base + "/signals") signals.push(r.postData());
+  });
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("response", (r) => {
     if (r.url().includes("/assets/") && !r.ok()) errors.push(r.url());
@@ -99,6 +103,15 @@ try {
   await click("#logout");
   await page.waitForURL(base + "/");
   assert.deepEqual(errors, []);
+  for (const event of [
+    "landing_viewed",
+    "setup_prompt_copied",
+    "monthly_plan_selected",
+    "magic_link_requested",
+    "dashboard_viewed",
+  ])
+    assert.ok(signals.includes(event), event);
+  assert.ok(signals.every((name) => /^[a-z_]+$/.test(name)));
   console.log(
     "PASS browser onboarding, prompt copy, plan selection, inbox creation, dashboard tabs, responsive widths and logout",
   );

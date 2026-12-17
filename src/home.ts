@@ -79,7 +79,7 @@ table{font-size:13px;margin:20px 0}th b{font-size:28px}th:first-child,td:first-c
 summary{font-size:16px}
 }
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 24px}.choices a:first-child{color:white;background:var(--ink)}@media(min-width:801px){.choices{margin-left:43%;gap:0}.choices a{width:min(194px,95%);margin-left:8px}}
-</style></head><body><main>
+</style><script defer src="/assets/signals.js"></script></head><body><main>
 <header><a class="brand" href="/"><img src="/assets/postbot.svg" alt="">PostPerch</a>
 <nav><a href="#setup">Setup</a><a href="#pricing">Plans</a><a href="#faq">FAQ</a><a href="https://github.com/SammitBadodekar/postperch#agent-integrations">Docs ↗</a><button id="signin">Sign in</button></nav></header>
 <section class="hero"><div><h1>An inbox for<br>your AI agent.</h1><p>Your agent can sign up, read verification codes and open login links without ever touching your personal email.</p></div><img src="/assets/mailbox.svg" width="416" height="320" style="height:auto" alt=""></section>
@@ -147,7 +147,7 @@ async function run(action){
 el('google').onclick=()=>run(async()=>location.assign((await post('sign-in/social',{provider:'google',callbackURL})).url));
 document.querySelector('form').onsubmit=e=>{
   e.preventDefault();
-  run(async()=>{await post('sign-in/magic-link',{email:el('email').value,callbackURL});el('status').textContent='Check your email. Your sign-in link expires in 10 minutes.'});
+  run(async()=>{await post('sign-in/magic-link',{email:el('email').value,callbackURL});window.postperchSignal?.('magic_link_requested');el('status').textContent='Check your email. Your sign-in link expires in 10 minutes.'});
 };
 
 el('signin').onclick=()=>el('auth').showModal();
@@ -159,7 +159,7 @@ async function copyPrompt(){
   el('result').textContent='';
   try {
     await navigator.clipboard.writeText(field.textContent);
-    output.textContent='Copied! Paste the prompt into your AI chat.';
+    window.postperchSignal?.('setup_prompt_copied');output.textContent='Copied! Paste the prompt into your AI chat.';
   } catch {
     const range=document.createRange();range.selectNodeContents(field);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
     el('result').textContent='Use your device’s Copy command on the selected prompt.';
@@ -190,7 +190,7 @@ async function init(){
  el('address').value='agent-'+crypto.randomUUID().slice(0,10);
  el('address').insertAdjacentText('afterend','@mail.postperch.xyz');
  el('box').onchange=()=>el('newbox').hidden=!!el('box').value;
- el('consent').hidden=false;
+ el('consent').hidden=false;window.postperchSignal?.('consent_viewed');
  el('auth').setAttribute('aria-label','Connect your agent');
  el('auth').removeAttribute('aria-labelledby');
  async function decide(accept){

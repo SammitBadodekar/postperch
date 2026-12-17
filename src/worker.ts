@@ -1,3 +1,4 @@
+import { report } from "./telemetry";
 import { forwardSupport } from "./support";
 import { region, topicArn, rawBucket, queueUrl } from "./config";
 import { verify, defaultDomain } from "./domains";
@@ -165,12 +166,17 @@ export async function work() {
       await pool.query(
         "delete from usage where day < date_trunc('month',now())-interval '1 month'",
       );
-    } catch {
+    } catch (e) {
+      void report("worker_retention", e);
       console.error("Retention failed");
     }
   }, 60000);
   setInterval(
-    () => dispatch().catch(() => console.error("Hook dispatch failed")),
+    () =>
+      dispatch().catch((e) => {
+        void report("worker_hooks", e);
+        console.error("Hook dispatch failed");
+      }),
     3000,
   );
   let stopping = false;
@@ -198,6 +204,7 @@ export async function work() {
             }),
           );
         } catch (e) {
+          void report("worker_ingest", e);
           console.error(
             "Mail processing failed",
             m.MessageId,
@@ -206,6 +213,7 @@ export async function work() {
         }
       }
     } catch (e) {
+      void report("worker_receive", e);
       console.error("Receive failed", (e as Error).name);
       await Bun.sleep(5000);
     }
