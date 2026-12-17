@@ -68,7 +68,12 @@ assert.equal(
 );
 assert.equal((await fetch(login)).status, 200);
 assert.equal((await fetch(login + "&state=changed")).status, 400);
-assert.match(await (await fetch(base + "/llms.txt")).text(), /list_inboxes/);
+for (const path of ["/llms.txt", "/llm.txt"]) {
+  const guide = await (await fetch(base + path)).text();
+  assert.match(guide, /list_inboxes/);
+  assert.ok(guide.includes("codex mcp add postperch --url " + base + "/mcp"));
+  assert.ok(guide.includes(base + "/?start=agent"));
+}
 let link = "";
 const forwarded: any[] = [];
 const ses = Bun.serve({

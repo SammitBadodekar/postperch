@@ -69,7 +69,7 @@ try {
   await page.waitForSelector('#result:text("Copied!")');
   assert.equal(
     await page.evaluate(() => navigator.clipboard.readText()),
-    "Use " + base + "/llms.txt to get yourself an inbox.",
+    "Set up your inbox using " + base + "/llms.txt and open signup for me.",
   );
   await click("summary:first-of-type >> nth=0");
   await click('a[href="/?start=month"]');
@@ -84,10 +84,23 @@ try {
   await page.waitForSelector("#reader");
   await check("empty", 1440);
   await click("#reader button");
-  await click("#actions button:last-child");
+  await click("#logout");
+  await page.waitForURL(base + "/");
+  await click('#feedback a[href="/?start=agent"]');
+  await page.waitForSelector("dialog[open]");
+  await page.fill("#email", "agent-setup@example.test");
+  await click("form button");
+  await page.waitForSelector('#status:text("Check your email")');
+  await page.goto(link);
+  await page.waitForSelector("dialog[open] input[name=name]");
+  assert.match(await page.inputValue("input[name=name]"), /^agent-[a-f0-9-]{10}$/);
+  assert.equal(page.url(), base + "/app");
   await page.fill("input[name=name]", "pixel-test");
   await click("#submit");
   await page.waitForSelector('#folders button:text("pixel-test")');
+  await page.goto(base + "/?start=agent");
+  await page.waitForSelector('#folders button:text("pixel-test")');
+  assert.equal(await page.locator("dialog[open]").count(), 0);
   for (const w of [1440, 1024, 390, 320]) await check("inbox", w);
   for (const name of [
     "Keys & connections",

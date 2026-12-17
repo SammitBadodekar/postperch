@@ -1,5 +1,5 @@
 export const setupPrompt =
-  "Use https://postperch.xyz/llms.txt to get yourself an inbox.";
+  "Set up your inbox using https://postperch.xyz/llms.txt and open signup for me.";
 
 export const home = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -85,7 +85,7 @@ summary{font-size:16px}
 <section class="hero"><div><h1>An inbox for<br>your AI agent.</h1><p>Your agent can sign up, read verification codes and open login links without ever touching your personal email.</p></div><img src="/assets/mailbox.svg" width="416" height="320" style="height:auto" alt=""></section>
 <section id="setup"><strong>Paste this into your AI assistant</strong>
 <div class="prompt"><span id="prompt">${setupPrompt}</span><button id="copy" class="primary">Copy prompt</button></div>
-<div id="feedback"><span role="status" id="result">Free to start · Works with remote MCP and OAuth</span> / <a href="/llms.txt">View agent guide ↗</a></div></section>
+<div id="feedback"><span role="status" id="result">Automatic setup requires MCP with OAuth</span> / <a href="/llms.txt">Agent guide ↗</a> / <a href="/?start=agent">Set up in browser</a></div></section>
 <section class="demo"><div><h2>A signup, start to finish.</h2><p>Approve one inbox once. Your agent handles the next verification email on its own.</p></div>
 <div class="log"><div>~/postperch <span>example.log</span></div><samp><b>$ list_inboxes</b><br><span>nova@mail.postperch.xyz</span><br><b>$ wait</b><br><span>1 new message · Verify your email</span><br><b>$ read_message</b><br><mark>✓ Code received. Email verified.</mark></samp></div></section>
 <section id="pricing"><h2>Plans</h2><table><thead><tr><th scope="col"></th><th scope="col">Free<br><b>$0</b></th><th scope="col">Pro<br><b>$3</b>/mo<br><a href="/?start=year">or $30/year</a></th></tr></thead>
@@ -96,7 +96,7 @@ summary{font-size:16px}
 <section id="faq"><h2>Questions</h2>
 <details><summary>Can my agent sign up for services on its own?</summary><p>After you connect PostPerch, an agent with browser and mail tools can use its own address and read verification codes for sign-ups you authorize.</p></details>
 <details open><summary>Can it read my personal email?</summary><p>No. The connection only gives read access to the PostPerch inbox you approve. Signing in with Google doesn’t grant access to Gmail.</p></details>
-<details><summary>Will this work in any AI chat?</summary><p>Automatic connection requires a remote MCP client with OAuth support. If your assistant can’t add tools, add https://postperch.xyz/mcp in its connector settings. A text-only chat can guide you through setup.</p></details>
+<details><summary>Will this work in any AI chat?</summary><p>Automatic connection requires a remote MCP client with OAuth support. If your chat can’t add tools, <a href="/?start=agent">create an inbox in your browser</a>. Your assistant needs access to that browser or a connection to https://postperch.xyz/mcp to read mail.</p></details>
 <details><summary>Do I need Pro to receive codes?</summary><p>No. Free inboxes can receive verification emails. Some services restrict which email domains they accept.</p></details>
 <details><summary>What if a site requires a human check?</summary><p>You’ll need to complete identity checks and CAPTCHAs yourself.</p></details>
 <details><summary>Can I send replies or use my own domain?</summary><p>Pro supports sending from PostPerch addresses through the dashboard or an API key. Custom subdomains receive mail only. The automatic agent connection is read-only.</p></details></section>
@@ -130,7 +130,7 @@ summary{font-size:16px}
 const params=new URLSearchParams(location.search);
 const connecting=location.pathname.startsWith('/connect/');
 const plan=params.get('start');
-const target=['month','year'].includes(plan)?'/app?plan='+plan:'/app';
+const target=plan==='agent'?'/app?setup=agent':['month','year'].includes(plan)?'/app?plan='+plan:'/app';
 const callbackURL=connecting?location.pathname+location.search:target;
 const el = id => document.getElementById(id);
 async function post(path, body) {

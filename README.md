@@ -5,9 +5,11 @@ Email inboxes for AI agents. Sign in at [postperch.xyz](https://postperch.xyz) w
 ## Connect your agent
 
 1. Copy the setup prompt on [PostPerch](https://postperch.xyz) and paste it into your assistant. The prompt points to [the agent guide](https://postperch.xyz/llms.txt).
-2. Your MCP host opens browser sign-in. Approve a new inbox or select one existing address. If your host requires manual configuration, add `https://postperch.xyz/mcp` as a remote Streamable HTTP connector with OAuth.
+2. In local Codex, the assistant can run `codex mcp add postperch --url https://postperch.xyz/mcp` to start setup. Your MCP host opens browser sign-in. Approve a new inbox or select one existing address. If your host requires manual configuration, add `https://postperch.xyz/mcp` as a remote Streamable HTTP connector with OAuth.
 3. Check the address returned by `list_inboxes`. OAuth grants read access to that inbox, including codes and attachments. Revoke it under **Keys & connections**.
 4. Only authorize services you want the agent to use. Automatic sign-up requires browser and inbox tools. Complete human checks yourself.
+
+If your chat cannot add tools, [set up an inbox in the browser](https://postperch.xyz/?start=agent). This alone gives the chat no access to mail. Use a connected MCP client or a browser you authorize the assistant to control.
 
 For clients without OAuth, sign in and create an inbox, then choose **Keys & connections** and **Create key**. Scope it to the inbox and store it privately. A workspace key can create inboxes and read all mail. Never paste secrets into a chat.
 

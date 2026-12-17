@@ -883,37 +883,41 @@
           return;
         }
         if (page === "Mail") {
-          actions.append(
-            btn(
-              "New inbox",
-              () =>
-                modal(
-                  "Create an inbox",
+          function createInbox() {
+            modal(
+              "Create an inbox",
+              [
+                ["name", "Mailbox name · 3–63 characters"],
+                [
+                  "domain",
+                  "Domain",
+                  "select",
                   [
-                    ["name", "Mailbox name · 3–63 characters"],
-                    [
-                      "domain",
-                      "Domain",
-                      "select",
-                      [
-                        ["mail.postperch.xyz", "mail.postperch.xyz"],
-                        ...(domain?.enabled
-                          ? [[domain.domain, domain.domain]]
-                          : []),
-                      ],
-                    ],
+                    ["mail.postperch.xyz", "mail.postperch.xyz"],
+                    ...(domain?.enabled
+                      ? [[domain.domain, domain.domain]]
+                      : []),
                   ],
-                  "Create",
-                  async (d) => {
-                    const result = await api("inboxes", d);
-                    box = result.id;
-                    selected = "";
-                    offset = 0;
-                  },
-                ),
-              "primary",
-            ),
-          );
+                ],
+              ],
+              "Create",
+              async (d) => {
+                const result = await api("inboxes", d);
+                box = result.id;
+                selected = "";
+                offset = 0;
+              },
+            );
+          }
+          actions.append(btn("New inbox", createInbox, "primary"));
+          if (new URLSearchParams(location.search).get("setup") === "agent") {
+            history.replaceState(null, "", "/app");
+            if (!boxes.length) {
+              createInbox();
+              form.elements.namedItem("name").value = "agent-" + crypto.randomUUID().slice(0, 10);
+              $("#fields").append(el("p", "Creating an inbox does not grant your assistant access. Connect via MCP or use an authorized browser session."));
+            }
+          }
           if (boxes.length) {
             actions.firstElementChild.classList.remove("primary");
             actions.prepend(btn("Compose", () => compose(), "primary"));
