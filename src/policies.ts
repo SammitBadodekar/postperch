@@ -125,9 +125,9 @@ export function policy(path: string) {
     return new Response("Not found", { status: 404 });
   const [title, ...sections] = pages[path as keyof typeof pages];
   return new Response(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · PostPerch</title>
- <style>body{max-width:720px;margin:auto;padding:36px 6% 72px;font:17px/1.65 system-ui;color:#211f19;background:white}a{color:inherit;text-decoration-color:#cf9c00;text-underline-offset:4px}header a{font-weight:800;background:#ffdc47;padding:9px 16px;border-radius:10px;text-decoration:none}h1{font-size:clamp(36px,6vw,58px);line-height:1.08;letter-spacing:-.05em;margin:70px 0 12px}h2{font-size:23px;margin:38px 0 6px;letter-spacing:-.03em}p{margin:0;color:#46433a;overflow-wrap:anywhere}footer{display:flex;flex-wrap:wrap;gap:12px 24px;border-top:1px solid #ddd;margin-top:52px;padding-top:24px;font-size:15px}</style>
- <header><a href="/">← PostPerch</a></header><main><h1>${title}</h1><small>Updated 16 December 2026</small>${sections.map(([heading, body]) => `<h2>${heading}</h2><p>${body.replace(/\b[a-z]+@postperch\.xyz/g, '<a href="mailto:$&">$&</a>')}</p>`).join("")}</main><footer>${links}</footer></html>`,
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/assets/favicon.svg"><title>${title} · PostPerch</title>
+ <style>body{max-width:720px;margin:auto;padding:36px 6% 72px;font:17px/1.65 system-ui;color:#211f19;background:white}a{color:inherit;text-decoration-color:#cf9c00;text-underline-offset:4px}header a{display:inline-flex;align-items:center;gap:10px;font-size:24px;font-weight:700;letter-spacing:-1px;text-decoration:none}h1{font-size:clamp(36px,6vw,58px);line-height:1.08;letter-spacing:-.05em;margin:70px 0 12px}h2{font-size:23px;margin:38px 0 6px;letter-spacing:-.03em}p{margin:0;color:#46433a;overflow-wrap:anywhere}footer{display:flex;flex-wrap:wrap;gap:12px 24px;border-top:1px solid #ddd;margin-top:52px;padding-top:24px;font-size:15px}</style>
+ <header><a href="/"><img src="/assets/postbot.svg" alt="" width="40" height="40">PostPerch</a></header><main><h1>${title}</h1><small>Updated 16 December 2026</small>${sections.map(([heading, body]) => `<h2>${heading}</h2><p>${body.replace(/\b[a-z]+@postperch\.xyz/g, '<a href="mailto:$&">$&</a>')}</p>`).join("")}</main><footer>${links}</footer></html>`,
     { headers: { "Content-Type": "text/html; charset=utf-8" } },
   );
 }

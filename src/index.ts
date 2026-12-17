@@ -30,7 +30,9 @@ const dashboard = (
   .replaceAll("mail.postperch.xyz", mailDomain)
   .replace("__SETUP__", setupPrompt.replace("https://postperch.xyz", origin));
 const assets = new Map([
-  ["stamp.svg", "./stamp.svg"],
+  ["stamp.svg", "./postbot.svg"],
+  ["postbot.svg", "./postbot.svg"],
+  ["favicon.svg", "./favicon.svg"],
   ["mailbox.svg", "./mailbox.svg"],
   ["terminal.css", "./terminal.css"],
   [

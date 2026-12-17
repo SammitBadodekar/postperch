@@ -5,7 +5,7 @@ export const home = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Give your AI agent its own email inbox for signups and verification codes. Connect via MCP without sharing your personal mail."><link rel="canonical" href="https://postperch.xyz/">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="Agent setup"><title>PostPerch · Email inboxes for AI agents</title>
-<link rel="icon" href="/assets/stamp.svg"><link rel="stylesheet" href="/assets/terminal.css">
+<link rel="icon" href="/assets/favicon.svg"><link rel="stylesheet" href="/assets/terminal.css">
 <style>
 main,footer{width:min(1108px,90%);margin:auto}
 header,nav,.hero,.prompt,.demo{display:flex;align-items:center;justify-content:space-between;gap:24px}
@@ -50,7 +50,7 @@ summary:after{content:"+"}details[open] summary:after{content:"−"}
 details p{max-width:74ch;color:var(--muted);margin:0 0 20px}
 footer{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;align-items:start;gap:32px;font-size:14px}
 footer .brand{font-size:21px;gap:8px;justify-self:start}
-footer .brand img{width:29px;height:24px}
+footer .brand img{width:32px;height:32px}
 footer div{display:grid;justify-items:start;gap:9px}
 footer strong{margin-bottom:5px}
 footer div a{color:var(--muted)}
@@ -80,7 +80,7 @@ summary{font-size:16px}
 }
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 24px}.choices a:first-child{color:white;background:var(--ink)}@media(min-width:801px){.choices{margin-left:43%;gap:0}.choices a{width:min(194px,95%);margin-left:8px}}
 </style></head><body><main>
-<header><a class="brand" href="/"><img src="/assets/stamp.svg" alt="">PostPerch</a>
+<header><a class="brand" href="/"><img src="/assets/postbot.svg" alt="">PostPerch</a>
 <nav><a href="#setup">Setup</a><a href="#pricing">Plans</a><a href="#faq">FAQ</a><a href="https://github.com/SammitBadodekar/postperch#agent-integrations">Docs ↗</a><button id="signin">Sign in</button></nav></header>
 <section class="hero"><div><h1>An inbox for<br>your AI agent.</h1><p>Your agent can sign up, read verification codes and open login links without ever touching your personal email.</p></div><img src="/assets/mailbox.svg" width="416" height="320" style="height:auto" alt=""></section>
 <section id="setup"><strong>Paste this into your AI assistant</strong>
@@ -102,7 +102,7 @@ summary{font-size:16px}
 <details><summary>Can I send replies or use my own domain?</summary><p>Pro supports sending from PostPerch addresses through the dashboard or an API key. Custom subdomains receive mail only. The automatic agent connection is read-only.</p></details></section>
 </main>
 <footer>
-  <a class="brand" href="/"><img src="/assets/stamp.svg" alt="">PostPerch</a>
+  <a class="brand" href="/"><img src="/assets/postbot.svg" alt="">PostPerch</a>
   <div><strong>Product</strong>
     <a href="#pricing">Plans</a>
     <a href="#faq">FAQ</a>
