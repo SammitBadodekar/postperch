@@ -39,7 +39,28 @@ try {
       });
   };
   await page.goto(base);
-  for (const w of [1440, 820, 390, 320]) await check("landing", w);
+  for (const w of [1381, 820, 701, 481, 390, 320]) {
+    await check("landing", w);
+    const footer = page.locator("footer");
+    const aligned = await footer
+      .locator("div")
+      .evaluateAll((groups) =>
+        groups.every((group) =>
+          [...group.children].every(
+            (child) =>
+              Math.abs(
+                child.getBoundingClientRect().left -
+                  group.getBoundingClientRect().left,
+              ) < 1,
+          ),
+        ),
+      );
+    assert.ok(aligned, "Footer columns at " + w);
+    if (process.env.SHOTS)
+      await footer.screenshot({
+        path: process.env.SHOTS + "/footer" + w + ".png",
+      });
+  }
   await click("#copy");
   await page.waitForSelector('#result:text("Copied!")');
   assert.equal(

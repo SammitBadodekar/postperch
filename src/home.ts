@@ -1,4 +1,3 @@
-import {links} from "./policies";
 export const setupPrompt =
   "Use https://postperch.xyz/llms.txt to get yourself an inbox.";
 
@@ -8,8 +7,8 @@ export const home = `<!doctype html>
 <link rel="alternate" type="text/plain" href="/llms.txt" title="Agent setup"><title>PostPerch · Email inboxes for AI agents</title>
 <link rel="icon" href="/assets/stamp.svg"><link rel="stylesheet" href="/assets/terminal.css">
 <style>
-main{width:min(1108px,90%);margin:auto}
-header,nav,.hero,.prompt,.demo,footer{display:flex;align-items:center;justify-content:space-between;gap:24px}
+main,footer{width:min(1108px,90%);margin:auto}
+header,nav,.hero,.prompt,.demo{display:flex;align-items:center;justify-content:space-between;gap:24px}
 header{height:97px;border-bottom:1px solid}
 nav{gap:clamp(24px,4vw,60px)}
 nav a,footer a{text-decoration:none}
@@ -49,7 +48,16 @@ summary{list-style:none;font:500 19px/1.35 Inter,sans-serif;letter-spacing:-.02e
 summary::-webkit-details-marker{display:none}
 summary:after{content:"+"}details[open] summary:after{content:"−"}
 details p{max-width:74ch;color:var(--muted);margin:0 0 20px}
-footer{flex-wrap:wrap;font-size:14px;gap:18px}
+footer{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;align-items:start;gap:32px;font-size:14px}
+footer .brand{font-size:21px;gap:8px;justify-self:start}
+footer .brand img{width:29px;height:24px}
+footer div{display:grid;justify-items:start;gap:9px}
+footer strong{margin-bottom:5px}
+footer div a{color:var(--muted)}
+footer div a:hover{color:var(--ink)}
+@media(max-width:900px){footer{grid-template-columns:1.4fr repeat(3,1fr);gap:20px}}
+@media(max-width:700px){footer{grid-template-columns:repeat(3,1fr);gap:28px 14px}footer .brand{grid-column:1/-1}}
+@media(max-width:480px){footer{grid-template-columns:0.8fr 1fr 1.24fr;column-gap:9px;font-size:clamp(12px,3.4vw,14px)}footer div{gap:0}footer div a{padding:7px 0}}
 dialog button{width:100%}
 #close{width:auto;float:right;font-size:22px;line-height:1}
 #status,#client{overflow-wrap:anywhere}
@@ -68,7 +76,7 @@ h1{font-size:clamp(38px,11vw,58px)}h2{font-size:30px}
 .demo,#pricing,#faq,footer{padding:30px 0 40px}
 table{font-size:13px;margin:20px 0}th b{font-size:28px}th:first-child,td:first-child{width:39%}
 
-summary{font-size:16px}footer{justify-content:start;gap:14px}footer strong{width:100%}
+summary{font-size:16px}
 }
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 24px}.choices a:first-child{color:white;background:var(--ink)}@media(min-width:801px){.choices{margin-left:43%;gap:0}.choices a{width:min(194px,95%);margin-left:8px}}
 </style></head><body><main>
@@ -92,12 +100,32 @@ summary{font-size:16px}footer{justify-content:start;gap:14px}footer strong{width
 <details><summary>Do I need Pro to receive codes?</summary><p>No. Free inboxes can receive verification emails. Some services restrict which email domains they accept.</p></details>
 <details><summary>What if a site requires a human check?</summary><p>You’ll need to complete identity checks and CAPTCHAs yourself.</p></details>
 <details><summary>Can I send replies or use my own domain?</summary><p>Pro supports sending from PostPerch addresses through the dashboard or an API key. Custom subdomains receive mail only. The automatic agent connection is read-only.</p></details></section>
-<footer><strong>PostPerch</strong><a href="/llms.txt">MCP setup</a><a href="https://github.com/SammitBadodekar/postperch">API docs and GitHub</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>${links}</footer>
+</main>
+<footer>
+  <a class="brand" href="/"><img src="/assets/stamp.svg" alt="">PostPerch</a>
+  <div><strong>Product</strong>
+    <a href="#pricing">Plans</a>
+    <a href="#faq">FAQ</a>
+    <a href="/contact">Contact</a>
+  </div>
+  <div><strong>Resources</strong>
+    <a href="/llms.txt">MCP setup</a>
+    <a href="https://github.com/SammitBadodekar/postperch#agent-integrations">API docs ↗</a>
+    <a href="https://github.com/SammitBadodekar/postperch">GitHub ↗</a>
+    <a href="/security">Security</a>
+  </div>
+  <div><strong>Legal</strong>
+    <a href="/terms">Terms</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/refund">Refunds</a>
+    <a href="/acceptable-use">Acceptable use</a>
+  </div>
+</footer>
 <dialog id="auth" aria-labelledby="title"><button id="close" aria-label="Close">×</button>
 <section id="login"><h2 id="title">Sign in to PostPerch</h2>
 <button id="google">Continue with Google</button><hr>
 <form><label for="email">Email address</label><input id="email" autocomplete="email" type="email" required placeholder="you@example.com"><button type="submit">Email me a sign-in link</button></form><p style="font-size:14px">By continuing, you agree to the <a href="/terms">Terms</a> and <a href="/acceptable-use">Acceptable Use Policy</a>. Read our <a href="/privacy">Privacy Policy</a>.</p></section>
-<section id="consent" hidden><h2>Connect your agent</h2><p id="client"></p><p>Allow this client to read messages, login codes and attachments in one inbox until revoked. Only approve a connection you started.</p><label for="box">Inbox</label><select id="box"><option value="">Create a new inbox</option></select><label id="newbox">Mailbox name<input id="address" required minlength="3" maxlength="63"></label><button class="primary" id="allow">Allow read access</button><button id="deny">Cancel</button></section><p id="status" role="status"></p></dialog></main>
+<section id="consent" hidden><h2>Connect your agent</h2><p id="client"></p><p>Allow this client to read messages, login codes and attachments in one inbox until revoked. Only approve a connection you started.</p><label for="box">Inbox</label><select id="box"><option value="">Create a new inbox</option></select><label id="newbox">Mailbox name<input id="address" required minlength="3" maxlength="63"></label><button class="primary" id="allow">Allow read access</button><button id="deny">Cancel</button></section><p id="status" role="status"></p></dialog>
 <script type="module">
 const params=new URLSearchParams(location.search);
 const connecting=location.pathname.startsWith('/connect/');
