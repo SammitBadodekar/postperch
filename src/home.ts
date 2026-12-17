@@ -4,6 +4,21 @@ export const setupPrompt =
 export const home = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Give your AI agent its own email inbox for signups and verification codes. Connect via MCP without sharing your personal mail."><link rel="canonical" href="https://postperch.xyz/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PostPerch">
+<meta property="og:url" content="https://postperch.xyz/">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="PostPerch · An inbox for your AI agent">
+<meta name="twitter:title" content="PostPerch · An inbox for your AI agent">
+<meta property="og:description" content="Let your agent sign up for services, read verification codes and follow login links while keeping your personal inbox private.">
+<meta name="twitter:description" content="Let your agent sign up for services, read verification codes and follow login links while keeping your personal inbox private.">
+<meta property="og:image" content="https://postperch.xyz/assets/postperch.png">
+<meta name="twitter:image" content="https://postperch.xyz/assets/postperch.png">
+<meta property="og:image:alt" content="PostPerch pixel art of a yellow mailbox delivering an envelope. An inbox for your AI agent.">
+<meta name="twitter:image:alt" content="PostPerch pixel art of a yellow mailbox delivering an envelope. An inbox for your AI agent.">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="Agent setup"><title>PostPerch · Email inboxes for AI agents</title>
 <link rel="icon" href="/assets/favicon.svg"><link rel="stylesheet" href="/assets/terminal.css">
 <style>

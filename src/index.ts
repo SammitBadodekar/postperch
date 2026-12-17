@@ -35,6 +35,7 @@ const assets = new Map([
   ["stamp.svg", "./postbot.svg"],
   ["postbot.svg", "./postbot.svg"],
   ["favicon.svg", "./favicon.svg"],
+  ["postperch.png", "./postperch.png"],
   ["mailbox.svg", "./mailbox.svg"],
   ["terminal.css", "./terminal.css"],
   [

@@ -43,6 +43,13 @@ try {
       });
   };
   await page.goto(base);
+  const card = base + "/assets/postperch.png";
+  for (const selector of ['[property="og:image"]', '[name="twitter:image"]'])
+    assert.equal(await page.locator(selector).getAttribute("content"), card);
+  const graphic = await page.request.get(card);
+  assert.equal(graphic.headers()["content-type"], "image/png");
+  const png = await graphic.body();
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
   for (const w of [1381, 820, 701, 481, 390, 320]) {
     await check("landing", w);
     const footer = page.locator("footer");
