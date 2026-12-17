@@ -5,8 +5,10 @@ issues=""
 curl -fsS --max-time 12 https://postperch.xyz/health >/dev/null || issues+=" site"
 # The first successful SQS long poll can take 20 seconds after a slot switch.
 docker compose exec -T worker bun -e '
-  const f=Bun.file("/tmp/queue-alive");
-  for(let i=0;i<25 && !(await f.exists());i++)await Bun.sleep(1000);
+  // A BunFile caches a missing file, so re-open it on each startup probe.
+  const heartbeat=()=>Bun.file("/tmp/queue-alive");
+  for(let i=0;i<30 && !(await heartbeat().exists());i++)await Bun.sleep(1000);
+  const f=heartbeat();
   if(!(await f.exists())||Date.now()-f.lastModified>180000)process.exit(1)
 ' </dev/null >/dev/null 2>&1 || issues+=" queue"
 if [[ $(systemctl show postperch-backup.service -p Result --value) != success ]] ||
